@@ -6,6 +6,7 @@
     ViewData["Title"] = "Search profile";
     var apiTokens = ViewData["ApiTokens"] as List<ApiToken> ?? new List<ApiToken>();
     var hasResumePdf = ViewData["HasResumePdf"] as bool? ?? false;
+    var appsCount = ViewData["ApplicationsCount"] as int? ?? 0;
     var newPlainToken = TempData["NewApiTokenPlaintext"] as string;
     var newTokenName = TempData["NewApiTokenName"] as string;
 }
@@ -17,6 +18,12 @@
         {
             <form asp-action="AutoFillFromResume" method="post">
                 <button type="submit" class="button button-secondary">⚡ Auto-fill from resume PDF</button>
+            </form>
+        }
+        @if (appsCount > 0)
+        {
+            <form asp-action="AutoFillFromApplications" method="post">
+                <button type="submit" class="button button-secondary">⚡ Learn from my @appsCount jobs</button>
             </form>
         }
         @if (Model is not null)
@@ -142,18 +149,25 @@ else
 }
 
 <section class="dashboard-section" id="bookmarklet">
-    <h2>1-Click Browser Bookmarklet (capture jobs from any board)</h2>
+    <h2>Zero-typing setup: Smart Bookmarklet &amp; GitHub Import</h2>
     @{
         var bmHost = $"{Context.Request.Scheme}://{Context.Request.Host}";
-        var bmHref = "javascript:(function(){var u=location.href,t=document.title,c='',l='',d='';try{document.querySelectorAll('script[type=\"application/ld+json\"]').forEach(function(s){var j=JSON.parse(s.textContent);var arr=Array.isArray(j)?j:(j['@graph']||[j]);arr.forEach(function(o){if(o&&o['@type']==='JobPosting'){if(o.title)t=o.title;if(o.hiringOrganization&&o.hiringOrganization.name)c=o.hiringOrganization.name;if(o.jobLocation&&o.jobLocation.address&&o.jobLocation.address.addressLocality)l=o.jobLocation.address.addressLocality;}});});}catch(e){}var sel=(window.getSelection?window.getSelection().toString():'').trim();var body=(sel||((document.querySelector('main,article,[role=main]')||document.body).innerText||'')).replace(/\\s+/g,' ').trim().slice(0,4200);var q='?url='+encodeURIComponent(u)+'&title='+encodeURIComponent(t)+(c?'&company='+encodeURIComponent(c):'')+(l?'&location='+encodeURIComponent(l):'')+(body?'&text='+encodeURIComponent(body):'');window.open('" + bmHost + "/Applications/AddPosting'+q,'_blank');})();";
+        var bmHref = "javascript:(function(){var u=location.href,t=document.title;var body=((window.getSelection?window.getSelection().toString():'').trim()||((document.querySelector('main,article,[role=main]')||document.body).innerText||'')).replace(/\\s+/g,' ').trim().slice(0,4200);if(/linkedin\\.com\\/in\\//i.test(u)){var h=(document.querySelector('.text-body-medium,h2')||{}).innerText||t;var loc=(document.querySelector('.text-body-small.inline')||{}).innerText||'';window.open('" + bmHost + "/Profile/ImportFromPage?url='+encodeURIComponent(u)+'&headline='+encodeURIComponent(h.trim().slice(0,160))+(loc?'&location='+encodeURIComponent(loc.trim().slice(0,100)):'')+'&text='+encodeURIComponent(body),'_blank');return;}var c='',l='';try{document.querySelectorAll('script[type=\"application/ld+json\"]').forEach(function(s){var j=JSON.parse(s.textContent);var arr=Array.isArray(j)?j:(j['@graph']||[j]);arr.forEach(function(o){if(o&&o['@type']==='JobPosting'){if(o.title)t=o.title;if(o.hiringOrganization&&o.hiringOrganization.name)c=o.hiringOrganization.name;if(o.jobLocation&&o.jobLocation.address&&o.jobLocation.address.addressLocality)l=o.jobLocation.address.addressLocality;}});});}catch(e){}var q='?url='+encodeURIComponent(u)+'&title='+encodeURIComponent(t)+(c?'&company='+encodeURIComponent(c):'')+(l?'&location='+encodeURIComponent(l):'')+(body?'&text='+encodeURIComponent(body):'');window.open('" + bmHost + "/Applications/AddPosting'+q,'_blank');})();";
     }
     <p class="page-note">
-        Drag this button onto your bookmarks bar — no Chrome extension install required. Click it on any LinkedIn, Greenhouse, Lever, Ashby, Workday, or Indeed posting to capture the URL, company, role, and description in one click.
+        Drag <strong>+ Save to JobHunt HQ</strong> onto your bookmarks bar — no extension install needed.
+        Click it on <strong>your own LinkedIn profile</strong> (<code>linkedin.com/in/…</code>) to auto-fill your search profile without uploading a resume, or click it on <strong>any job posting</strong> (LinkedIn, Greenhouse, Lever, Ashby, Workday, Indeed) to capture it in one click.
     </p>
-    <div class="button-row">
-        <a class="button" href="@bmHref" onclick="event.preventDefault();alert('Drag this button up to your browser bookmarks bar — then click it while viewing any job posting!');" title="Drag to your bookmarks bar">+ Save to JobHunt HQ</a>
+    <div class="button-row" style="margin-bottom: 1rem;">
+        <a class="button" href="@bmHref" onclick="event.preventDefault();alert('Drag this button up to your browser bookmarks bar — click it on your LinkedIn profile to auto-fill your skills, or on any job posting to capture it!');" title="Drag to your bookmarks bar">+ Save to JobHunt HQ</a>
         <button type="button" class="button button-secondary button-small" id="copy-bookmarklet" data-copy="@bmHref">Copy bookmarklet URL</button>
     </div>
+
+    <form asp-action="ImportFromGitHub" method="post" class="button-row" style="align-items: center; gap: 0.5rem;">
+        <label for="github-username" style="font-weight: 600; font-size: 0.9rem;">Or import skills from GitHub:</label>
+        <input type="text" id="github-username" name="githubUsername" placeholder="GitHub username (e.g. Raymondriter)" style="max-width: 260px;" required />
+        <button type="submit" class="button button-secondary button-small">Import from GitHub</button>
+    </form>
 </section>
 
 <section class="dashboard-section" id="calendar">

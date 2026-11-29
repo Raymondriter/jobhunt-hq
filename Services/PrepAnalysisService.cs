@@ -260,4 +260,114 @@ public static class PrepAnalysisService
 
         return roles.Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
     }
+
+    public sealed record InferredProfileDraft(
+        List<string> TargetRoles,
+        List<string> Skills,
+        string? RemotePreference,
+        int? PayFloor,
+        List<string> StandingAnswerLines);
+
+    /// <summary>
+    /// Extracts target roles, skills, location/remote preference, and a standing
+    /// bio snippet directly from a user's own LinkedIn profile page captured via
+    /// the 1-click browser bookmarklet ($0, no server-side LinkedIn scraping).
+    /// </summary>
+    public static InferredProfileDraft ExtractProfileFromLinkedInText(
+        string? headline,
+        string? location,
+        string? profileText,
+        string? profileUrl)
+    {
+        var corpus = $"{headline ?? ""}\n{profileText ?? ""}".Trim();
+        var skills = ExtractResumeSkills(corpus, 14);
+        var roles = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(headline))
+        {
+            var cleanedHeadline = Regex.Replace(headline, @"\s*\|\s*LinkedIn.*$", "", RegexOptions.IgnoreCase).Trim();
+            // Split common LinkedIn headline separators ("Role | Skill | Company" or "Role at Company")
+            var firstSeg = cleanedHeadline.Split(new[] { '|', '•', '·' }, StringSplitOptions.RemoveEmptyEntries)[0].Trim();
+            var atIdx = firstSeg.IndexOf(" at ", StringComparison.OrdinalIgnoreCase);
+            if (atIdx > 2) firstSeg = firstSeg[..atIdx].Trim();
+            if (firstSeg.Length is >= 3 and <= 80)
+            {
+                roles.Add(firstSeg);
+            }
+        }
+        foreach (var r in SuggestTargetRoles(corpus))
+        {
+            if (!roles.Contains(r, StringComparer.OrdinalIgnoreCase) && roles.Count < 3)
+            {
+                roles.Add(r);
+            }
+        }
+
+        string? remotePref = corpus.Contains("remote", StringComparison.OrdinalIgnoreCase) ? "Remote (US)" : null;
+        var standingLines = new List<string>();
+        if (!string.IsNullOrWhiteSpace(location))
+        {
+            standingLines.Add($"Location: {location.Trim()}");
+        }
+        if (!string.IsNullOrWhiteSpace(profileUrl) && profileUrl.Contains("linkedin.com/in/", StringComparison.OrdinalIgnoreCase))
+        {
+            standingLines.Add($"LinkedIn: {profileUrl.Trim()}");
+        }
+
+        return new InferredProfileDraft(roles, skills, remotePref, null, standingLines);
+    }
+
+    /// <summary>
+    /// "Learn along the way" ($0): infers TargetRoles, MustHaves, RemotePreference,
+    /// and PayFloor from the user's own saved/applied jobs when they haven't filled
+    /// out a profile yet.
+    /// </summary>
+    public static InferredProfileDraft InferProfileFromApplications(IReadOnlyList<JobApplication> apps)
+    {
+        var active = apps.Where(a => a.Status != ApplicationStatus.Withdrawn).ToList();
+        if (active.Count == 0)
+        {
+            return new InferredProfileDraft(new(), new(), null, null, new());
+        }
+
+        // Top 3 most frequent role titles
+        var roles = active
+            .Where(a => !string.IsNullOrWhiteSpace(a.RoleTitle))
+            .GroupBy(a => a.RoleTitle.Trim(), StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key.Length)
+            .Select(g => g.First().RoleTitle.Trim())
+            .Take(3)
+            .ToList();
+
+        // Count how many applications mention each skill across title + posting text + notes
+        var skillCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var app in active)
+        {
+            var text = $"{app.RoleTitle}\n{app.PostingText ?? ""}\n{app.Notes ?? ""}";
+            foreach (var (display, pattern) in SkillLexicon)
+            {
+                if (Regex.IsMatch(text, pattern, RegexOptions.IgnoreCase))
+                {
+                    skillCounts[display] = skillCounts.GetValueOrDefault(display) + 1;
+                }
+            }
+        }
+
+        var skills = skillCounts
+            .OrderByDescending(kv => kv.Value)
+            .Select(kv => kv.Key)
+            .Take(10)
+            .ToList();
+
+        var remoteCount = active.Count(a =>
+            (a.Location?.Contains("remote", StringComparison.OrdinalIgnoreCase) ?? false)
+            || (a.PostingText?.Contains("remote", StringComparison.OrdinalIgnoreCase) ?? false));
+        string? remotePref = remoteCount * 2 >= active.Count ? "Remote (US)" : null;
+
+        var payMins = active.Select(a => a.PayMin ?? a.SalaryMin).Where(p => p is >= 30000).Select(p => p!.Value).ToList();
+        int? payFloor = payMins.Count > 0 ? payMins.Min() : null;
+
+        return new InferredProfileDraft(roles, skills, remotePref, payFloor, new());
+    }
 }

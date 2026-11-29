@@ -150,10 +150,41 @@ public class ImportController : Controller
             }
         }
 
+        // Passively learn reusable standing answers echoed back in ATS confirmation emails.
+        var learnedCount = 0;
+        if (parsed.HarvestedStandingAnswers.Count > 0)
+        {
+            var profile = await _context.SearchProfiles.FirstOrDefaultAsync(p => p.UserId == CurrentUserId);
+            if (profile is null)
+            {
+                profile = new SearchProfile
+                {
+                    UserId = CurrentUserId,
+                    CreatedUtc = now,
+                    UpdatedUtc = now
+                };
+                _context.SearchProfiles.Add(profile);
+            }
+
+            var existingText = profile.StandingAnswers ?? string.Empty;
+            var toAppend = parsed.HarvestedStandingAnswers
+                .Where(line => !existingText.Contains(line, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (toAppend.Count > 0)
+            {
+                profile.StandingAnswers = string.IsNullOrWhiteSpace(existingText)
+                    ? string.Join("\n", toAppend)
+                    : $"{existingText.TrimEnd()}\n{string.Join("\n", toAppend)}";
+                profile.UpdatedUtc = now;
+                learnedCount = toAppend.Count;
+            }
+        }
+
         await _context.SaveChangesAsync();
 
         var verb = created ? "Added" : "Updated";
-        TempData["StatusMessage"] = $"{verb} {app.Company} — {app.RoleTitle} as {app.Status} from pasted email.";
+        var learnedSuffix = learnedCount > 0 ? $" Also saved {learnedCount} reusable answer{(learnedCount == 1 ? "" : "s")} to your Standing Answers." : "";
+        TempData["StatusMessage"] = $"{verb} {app.Company} — {app.RoleTitle} as {app.Status} from pasted email.{learnedSuffix}";
         if (app.Status == ApplicationStatus.Interview)
         {
             return RedirectToAction("Interview", "Applications", new { id = app.Id });

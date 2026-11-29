@@ -22,17 +22,20 @@ public class ProfileController : Controller
     private readonly FitCheckService _fitCheck;
     private readonly UserDataPurgeService _purge;
     private readonly ResumeTextService _resumeText;
+    private readonly IHttpClientFactory _httpClientFactory;
 
     public ProfileController(
         ApplicationDbContext context,
         FitCheckService fitCheck,
         UserDataPurgeService purge,
-        ResumeTextService resumeText)
+        ResumeTextService resumeText,
+        IHttpClientFactory httpClientFactory)
     {
         _context = context;
         _fitCheck = fitCheck;
         _purge = purge;
         _resumeText = resumeText;
+        _httpClientFactory = httpClientFactory;
     }
 
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -50,9 +53,236 @@ public class ProfileController : Controller
             .ToListAsync();
         var hasResumePdf = await _context.ResumeVersions
             .AnyAsync(r => r.UserId == CurrentUserId && r.BlobName != null);
+        var appsCount = await _context.JobApplications
+            .CountAsync(a => a.UserId == CurrentUserId);
         ViewData["ApiTokens"] = tokens;
         ViewData["HasResumePdf"] = hasResumePdf;
+        ViewData["ApplicationsCount"] = appsCount;
         return View(profile);
+    }
+
+    // GET: Profile/ImportFromPage — receives a user's own LinkedIn profile snippet
+    // captured in-browser by the 1-click bookmarklet, pre-fills Edit for review.
+    [HttpGet]
+    public async Task<IActionResult> ImportFromPage(
+        string? headline = null,
+        string? location = null,
+        string? text = null,
+        string? url = null)
+    {
+        var profile = await FindMineAsync();
+        var model = profile is null
+            ? new SearchProfileFormViewModel()
+            : SearchProfileFormViewModel.FromEntity(profile);
+
+        var draft = PrepAnalysisService.ExtractProfileFromLinkedInText(headline, location, text, url);
+
+        if (string.IsNullOrWhiteSpace(model.TargetRoles) && draft.TargetRoles.Count > 0)
+        {
+            model.TargetRoles = string.Join(", ", draft.TargetRoles);
+        }
+
+        if (draft.Skills.Count > 0)
+        {
+            var mergedSkills = FitCheckService.ParseList(model.MustHaves)
+                .Concat(draft.Skills)
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+            model.MustHaves = string.Join(", ", mergedSkills);
+        }
+
+        if (string.IsNullOrWhiteSpace(model.RemotePreference) && draft.RemotePreference is not null)
+        {
+            model.RemotePreference = draft.RemotePreference;
+        }
+
+        if (draft.StandingAnswerLines.Count > 0)
+        {
+            var existing = model.StandingAnswers ?? string.Empty;
+            var toAdd = draft.StandingAnswerLines
+                .Where(l => !existing.Contains(l, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (toAdd.Count > 0)
+            {
+                model.StandingAnswers = string.IsNullOrWhiteSpace(existing)
+                    ? string.Join("\n", toAdd)
+                    : $"{existing.TrimEnd()}\n{string.Join("\n", toAdd)}";
+            }
+        }
+
+        TempData["StatusMessage"] = $"Imported {draft.Skills.Count} skills from your LinkedIn page — review the pre-filled profile below and click Save.";
+        return View(nameof(Edit), model);
+    }
+
+    // POST: Profile/ImportFromGitHub — 1-field GitHub handle import using GitHub's
+    // free public API ($0, no OAuth, strict username regex prevents SSRF).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ImportFromGitHub(string? githubUsername)
+    {
+        var raw = (githubUsername ?? string.Empty).Trim().TrimStart('@');
+        if (raw.Contains("github.com/", StringComparison.OrdinalIgnoreCase))
+        {
+            var idx = raw.IndexOf("github.com/", StringComparison.OrdinalIgnoreCase);
+            raw = raw[(idx + "github.com/".Length)..].Split('/', '?', '#')[0].Trim();
+        }
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(raw, @"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"))
+        {
+            TempData["ErrorMessage"] = "Enter a valid GitHub username (for example, octocat).";
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            var client = _httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(10);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("JobHuntHQ/1.0");
+            client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+
+            var userResp = await client.GetAsync($"https://api.github.com/users/{Uri.EscapeDataString(raw)}");
+            if (!userResp.IsSuccessStatusCode)
+            {
+                TempData["ErrorMessage"] = $"GitHub user \"{raw}\" was not found (HTTP {(int)userResp.StatusCode}).";
+                return RedirectToAction(nameof(Index));
+            }
+
+            using var userDoc = JsonDocument.Parse(await userResp.Content.ReadAsStringAsync());
+            var root = userDoc.RootElement;
+            var bio = root.TryGetProperty("bio", out var bioEl) ? bioEl.GetString() : null;
+            var loc = root.TryGetProperty("location", out var locEl) ? locEl.GetString() : null;
+
+            var repoLanguages = new List<string>();
+            var repoDescriptions = new StringBuilder();
+            var reposResp = await client.GetAsync($"https://api.github.com/users/{Uri.EscapeDataString(raw)}/repos?sort=updated&per_page=15");
+            if (reposResp.IsSuccessStatusCode)
+            {
+                using var reposDoc = JsonDocument.Parse(await reposResp.Content.ReadAsStringAsync());
+                if (reposDoc.RootElement.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var repo in reposDoc.RootElement.EnumerateArray())
+                    {
+                        if (repo.TryGetProperty("fork", out var forkEl) && forkEl.ValueKind == JsonValueKind.True)
+                            continue;
+                        if (repo.TryGetProperty("language", out var langEl) && langEl.ValueKind == JsonValueKind.String)
+                        {
+                            var lang = langEl.GetString();
+                            if (!string.IsNullOrWhiteSpace(lang)) repoLanguages.Add(lang);
+                        }
+                        if (repo.TryGetProperty("description", out var descEl) && descEl.ValueKind == JsonValueKind.String)
+                        {
+                            repoDescriptions.AppendLine(descEl.GetString());
+                        }
+                    }
+                }
+            }
+
+            var corpus = $"{bio ?? ""}\n{repoDescriptions}";
+            var topLangs = repoLanguages
+                .GroupBy(l => l, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(g => g.Count())
+                .Select(g => g.Key)
+                .Take(6)
+                .ToList();
+            var detectedSkills = topLangs
+                .Concat(PrepAnalysisService.ExtractResumeSkills(corpus, 8))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(12)
+                .ToList();
+
+            var profile = await FindMineAsync();
+            if (profile is null)
+            {
+                profile = new SearchProfile { UserId = CurrentUserId, CreatedUtc = DateTime.UtcNow };
+                _context.SearchProfiles.Add(profile);
+            }
+
+            if (string.IsNullOrWhiteSpace(profile.TargetRoles))
+            {
+                var roles = PrepAnalysisService.SuggestTargetRoles($"{string.Join(" ", detectedSkills)} {corpus}");
+                if (roles.Count > 0) profile.TargetRoles = string.Join(", ", roles);
+            }
+
+            if (detectedSkills.Count > 0)
+            {
+                var merged = FitCheckService.ParseList(profile.MustHaves)
+                    .Concat(detectedSkills)
+                    .Distinct(StringComparer.OrdinalIgnoreCase);
+                profile.MustHaves = string.Join(", ", merged);
+            }
+
+            var standingLines = new List<string> { $"GitHub: https://github.com/{raw}" };
+            if (!string.IsNullOrWhiteSpace(loc)) standingLines.Add($"Location: {loc}");
+            var existingStanding = profile.StandingAnswers ?? string.Empty;
+            var newLines = standingLines.Where(l => !existingStanding.Contains(l, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (newLines.Count > 0)
+            {
+                profile.StandingAnswers = string.IsNullOrWhiteSpace(existingStanding)
+                    ? string.Join("\n", newLines)
+                    : $"{existingStanding.TrimEnd()}\n{string.Join("\n", newLines)}";
+            }
+
+            profile.UpdatedUtc = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            TempData["StatusMessage"] = $"Imported {detectedSkills.Count} languages/skills from GitHub (@{raw}) into your search profile.";
+        }
+        catch (Exception)
+        {
+            TempData["ErrorMessage"] = "Couldn't reach GitHub right now — try again in a moment or edit your profile directly.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    // POST: Profile/AutoFillFromApplications — "Learn along the way" ($0):
+    // builds or enriches the user's Search Profile from jobs they already saved/applied to.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AutoFillFromApplications()
+    {
+        var apps = await _context.JobApplications
+            .Where(a => a.UserId == CurrentUserId)
+            .ToListAsync();
+
+        if (apps.Count == 0)
+        {
+            TempData["ErrorMessage"] = "Save or import at least one job application first so JobHunt HQ can learn your target roles and skills.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var draft = PrepAnalysisService.InferProfileFromApplications(apps);
+        var profile = await FindMineAsync();
+        if (profile is null)
+        {
+            profile = new SearchProfile { UserId = CurrentUserId, CreatedUtc = DateTime.UtcNow };
+            _context.SearchProfiles.Add(profile);
+        }
+
+        if (string.IsNullOrWhiteSpace(profile.TargetRoles) && draft.TargetRoles.Count > 0)
+        {
+            profile.TargetRoles = string.Join(", ", draft.TargetRoles);
+        }
+        if (draft.Skills.Count > 0)
+        {
+            var merged = FitCheckService.ParseList(profile.MustHaves)
+                .Concat(draft.Skills)
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+            profile.MustHaves = string.Join(", ", merged);
+        }
+        if (string.IsNullOrWhiteSpace(profile.RemotePreference) && draft.RemotePreference is not null)
+        {
+            profile.RemotePreference = draft.RemotePreference;
+        }
+        if (!profile.PayFloor.HasValue && draft.PayFloor.HasValue)
+        {
+            profile.PayFloor = draft.PayFloor;
+        }
+
+        profile.UpdatedUtc = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        TempData["StatusMessage"] = $"Learned {draft.Skills.Count} skills and {draft.TargetRoles.Count} target role(s) from your {apps.Count} tracked applications.";
+        return RedirectToAction(nameof(Index));
     }
 
     // POST: Profile/AutoFillFromResume — zero-cost onboarding accelerator:

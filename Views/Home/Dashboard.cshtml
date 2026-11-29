@@ -35,8 +35,14 @@
                             <button type="submit" class="button button-small">⚡ Auto-fill from resume</button>
                         </form>
                     }
-                    <a class="button @(Model.HasSearchProfile || Model.HasUploadedResumePdf ? "button-secondary" : "") button-small" asp-controller="Profile" asp-action="Edit">
-                        @(Model.HasSearchProfile ? "Review profile" : "Set up profile")
+                    else if (!Model.HasSearchProfile && Model.TotalApplications > 0)
+                    {
+                        <form asp-controller="Profile" asp-action="AutoFillFromApplications" method="post" style="display:inline">
+                            <button type="submit" class="button button-small">⚡ Learn from my jobs</button>
+                        </form>
+                    }
+                    <a class="button @(Model.HasSearchProfile || Model.HasUploadedResumePdf || Model.TotalApplications > 0 ? "button-secondary" : "") button-small" asp-controller="Profile" asp-action="Index">
+                        @(Model.HasSearchProfile ? "Review profile" : "Set up / Import")
                     </a>
                 </span>
             </li>

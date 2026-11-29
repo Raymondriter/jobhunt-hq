@@ -17,6 +17,7 @@ public sealed class ParsedEmailResult
     public string? Interviewer { get; set; }
     public string? ConfirmationReference { get; set; }
     public string SummaryNote { get; set; } = string.Empty;
+    public List<string> HarvestedStandingAnswers { get; set; } = new();
 }
 
 /// <summary>
@@ -100,7 +101,44 @@ public static class EmailParserService
         }
 
         result.SummaryNote = $"Parsed from pasted email ({result.DetectedStatus}) on {DateTime.Today:yyyy-MM-dd}.";
+        HarvestStandingAnswers(text, result.HarvestedStandingAnswers);
         return result;
+    }
+
+    /// <summary>
+    /// Passively harvests reusable screening answers (salary expectations, work
+    /// authorization, years of experience) echoed back in Workable / ATS confirmation emails.
+    /// </summary>
+    private static void HarvestStandingAnswers(string text, List<string> target)
+    {
+        var salMatch = Regex.Match(text, @"Salary\s+expectations:\s*([^\n]{2,60})", RegexOptions.IgnoreCase);
+        if (salMatch.Success)
+        {
+            target.Add($"Salary expectations: {salMatch.Groups[1].Value.Trim()}");
+        }
+
+        // Workable format: ["Yes"] Are you legally authorized to work in the US...
+        var authMatch = Regex.Match(text, @"\[""(Yes|No)""\]\s*(Are you legally authorized[^\n]{5,120})", RegexOptions.IgnoreCase);
+        if (authMatch.Success)
+        {
+            target.Add($"Work authorization: {authMatch.Groups[1].Value.Trim()} ({authMatch.Groups[2].Value.Trim()})");
+        }
+
+        // Question line ending in '?' followed by a concise answer line
+        var qaMatches = Regex.Matches(text, @"^([A-Z][^\n]{10,110}\?)\n([^\n\[\*]{2,90})$", RegexOptions.Multiline);
+        foreach (Match m in qaMatches)
+        {
+            var q = m.Groups[1].Value.Trim();
+            var a = m.Groups[2].Value.Trim();
+            if (q.Contains("salary", StringComparison.OrdinalIgnoreCase)
+                || q.Contains("years", StringComparison.OrdinalIgnoreCase)
+                || q.Contains("authorized", StringComparison.OrdinalIgnoreCase)
+                || q.Contains("sponsorship", StringComparison.OrdinalIgnoreCase))
+            {
+                target.Add($"{q} {a}");
+            }
+            if (target.Count >= 5) break;
+        }
     }
 
     private static string? ExtractHeader(string text, string headerName)
