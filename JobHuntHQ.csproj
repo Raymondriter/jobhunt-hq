@@ -7,12 +7,15 @@
     <RootNamespace>JobHuntHQ</RootNamespace>
   </PropertyGroup>
 
-  <!-- The Functions project lives in a subfolder with its own csproj; keep its
+  <!-- The Functions and Tests projects live in subfolders with their own csproj; keep their
        sources (and build output) out of this project's default globbing. -->
   <ItemGroup>
     <Compile Remove="JobHuntHQ.Functions\**" />
     <Content Remove="JobHuntHQ.Functions\**" />
     <None Remove="JobHuntHQ.Functions\**" />
+    <Compile Remove="JobHuntHQ.Tests\**" />
+    <Content Remove="JobHuntHQ.Tests\**" />
+    <None Remove="JobHuntHQ.Tests\**" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1921,3 +1921,109 @@ a:hover {
         background: #fff !important;
     }
 }
+
+/* ---------- Enterprise Accessibility (WCAG 2.1 AA) & Dark Mode ---------- */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: #1d4e89;
+    color: #fff;
+    padding: 0.55rem 0.9rem;
+    z-index: 9999;
+    font-weight: 600;
+    border-radius: 0 0 8px 0;
+    text-decoration: none;
+}
+.skip-link:focus {
+    left: 0;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.theme-toggle {
+    background: transparent;
+    border: 1px solid #cbd5e1;
+    color: inherit;
+    border-radius: 8px;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.95rem;
+    cursor: pointer;
+    line-height: 1.2;
+}
+.theme-toggle:hover {
+    background: rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] body {
+    background: #0f172a;
+    color: #e2e8f0;
+}
+html[data-theme="dark"] .site-header,
+html[data-theme="dark"] .site-footer {
+    background: #111827;
+    border-color: #1e293b;
+}
+html[data-theme="dark"] .brand,
+html[data-theme="dark"] .nav-links a,
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3 {
+    color: #f8fafc;
+}
+html[data-theme="dark"] .nav-links a.nav-active {
+    background: #1e293b;
+    color: #60a5fa;
+}
+html[data-theme="dark"] .count-card,
+html[data-theme="dark"] .prepare-card,
+html[data-theme="dark"] .prepare-workspace-box,
+html[data-theme="dark"] .onboarding-card,
+html[data-theme="dark"] .board-column,
+html[data-theme="dark"] .board-card,
+html[data-theme="dark"] .prompt-card,
+html[data-theme="dark"] .workflow-step,
+html[data-theme="dark"] .feature,
+html[data-theme="dark"] .trust-callout,
+html[data-theme="dark"] .packet-preview-details {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+html[data-theme="dark"] .data-table th {
+    background: #1e293b;
+    color: #cbd5e1;
+    border-color: #334155;
+}
+html[data-theme="dark"] .data-table td {
+    border-color: #1e293b;
+}
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background: #0f172a;
+    color: #f8fafc;
+    border-color: #334155;
+}
+html[data-theme="dark"] .code-block,
+html[data-theme="dark"] code {
+    background: #0b1220;
+    color: #93c5fd;
+    border-color: #334155;
+}
+html[data-theme="dark"] .button-secondary {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-color: #475569;
+}
+html[data-theme="dark"] a {
+    color: #60a5fa;
+}

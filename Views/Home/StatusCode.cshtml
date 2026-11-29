@@ -1,0 +1,34 @@
+@{
+    var code = ViewData["StatusCode"] as int? ?? 404;
+    var traceId = ViewData["CorrelationId"] as string;
+    ViewData["Title"] = code == 404 ? "Page not found" : $"Error {code}";
+}
+
+<section class="empty-state" style="max-width: 600px; margin: 3rem auto; text-align: center; padding: 2.25rem; border: 1px solid var(--border, #d9e2ec); border-radius: 12px;">
+    <p class="hero-eyebrow" style="margin-bottom: 0.4rem;">HTTP @code</p>
+    @if (code == 404)
+    {
+        <h1 style="margin-top: 0;">We couldn't find that page</h1>
+        <p class="page-note">The link may have moved, or that record belongs to a different account.</p>
+    }
+    else if (code == 503)
+    {
+        <h1 style="margin-top: 0;">Waking up the database…</h1>
+        <p class="page-note">JobHunt HQ runs on Azure SQL Serverless free tier, which pauses when idle. This page will retry automatically in a few seconds.</p>
+        <script>setTimeout(function () { window.location.reload(); }, 6000);</script>
+    }
+    else
+    {
+        <h1 style="margin-top: 0;">Something went wrong</h1>
+        <p class="page-note">We hit an unexpected issue while loading this page. Try refreshing in a moment.</p>
+    }
+
+    <div class="button-row" style="justify-content: center; margin-top: 1.25rem;">
+        <a class="button" asp-controller="Home" asp-action="Dashboard">Back to dashboard</a>
+        <a class="button button-secondary" asp-controller="Home" asp-action="Index">Home</a>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(traceId))
+    {
+        <p class="file-meta" style="margin-top: 1.25rem;">Reference ID: <code>@traceId</code></p>
+    }
+</section>

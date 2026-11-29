@@ -148,6 +148,44 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Enterprise HTTP security headers & request correlation IDs ($0).
+app.Use(async (context, next) =>
+{
+    var correlationId = context.Request.Headers["X-Correlation-Id"].FirstOrDefault();
+    if (string.IsNullOrWhiteSpace(correlationId) || correlationId.Length > 64)
+    {
+        correlationId = Guid.NewGuid().ToString("N")[..16];
+    }
+    context.TraceIdentifier = correlationId;
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        headers["X-Correlation-Id"] = correlationId;
+        headers["X-Content-Type-Options"] = "nosniff";
+        headers["X-Frame-Options"] = "DENY";
+        headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+        if (!headers.ContainsKey("Content-Security-Policy"))
+        {
+            headers["Content-Security-Policy"] =
+                "default-src 'self'; " +
+                "script-src 'self' 'unsafe-inline'; " +
+                "style-src 'self' 'unsafe-inline'; " +
+                "img-src 'self' data: https:; " +
+                "media-src 'self'; " +
+                "font-src 'self' data:; " +
+                "connect-src 'self'; " +
+                "frame-ancestors 'none'; " +
+                "base-uri 'self'; " +
+                "form-action 'self'";
+        }
+        return Task.CompletedTask;
+    });
+    await next();
+});
+
+app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
@@ -156,9 +194,76 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Instant liveness probe — zero DB touch so Azure never wakes SQL Serverless unnecessarily.
+app.MapGet("/healthz", () => Results.Ok(new
+{
+    status = "ok",
+    service = "jobhunt-hq",
+    utc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
+}));
+
+// Readiness probe — verifies database connectivity cleanly.
+app.MapGet("/readyz", async (ApplicationDbContext db) =>
+{
+    try
+    {
+        var canConnect = await db.Database.CanConnectAsync();
+        return canConnect
+            ? Results.Ok(new { status = "ready", database = "connected", utc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ") })
+            : Results.Json(new { status = "warming_up", database = "unavailable" }, statusCode: 503);
+    }
+    catch
+    {
+        return Results.Json(new { status = "warming_up", database = "unavailable" }, statusCode: 503);
+    }
+});
+
+// Public OpenAPI 3.0.3 schema for /api/v1 (read + prepare + idempotent sync; never-submit).
+app.MapGet("/api/v1/openapi.json", (HttpContext ctx) =>
+{
+    var serverUrl = $"{ctx.Request.Scheme}://{ctx.Request.Host}";
+    return Results.Ok(new
+    {
+        openapi = "3.0.3",
+        info = new
+        {
+            title = "JobHunt HQ API",
+            version = "1.0.0",
+            description = "Bring-your-own-AI job search API. Read, fit-check, prepare packets, and sync outcomes idempotently. Never auto-submits applications."
+        },
+        servers = new[] { new { url = serverUrl } },
+        components = new
+        {
+            securitySchemes = new
+            {
+                bearerAuth = new { type = "http", scheme = "bearer", bearerFormat = "jhq_token" }
+            }
+        },
+        security = new[] { new { bearerAuth = Array.Empty<string>() } },
+        paths = new Dictionary<string, object>
+        {
+            ["/api/v1/profile"] = new { get = new { summary = "Get search profile (profile:read)" }, put = new { summary = "Upsert search profile (profile:write)" } },
+            ["/api/v1/applications"] = new { get = new { summary = "List applications (applications:read)" }, post = new { summary = "Create application (applications:write)" } },
+            ["/api/v1/applications/{id}"] = new { get = new { summary = "Get application" }, patch = new { summary = "Update application" }, delete = new { summary = "Delete application" } },
+            ["/api/v1/applications/{id}/packet"] = new { get = new { summary = "Generate Application AI Packet (.md or .json)" } },
+            ["/api/v1/applications/{id}/interview-packet"] = new { get = new { summary = "Generate Interview AI Packet (.md or .json)" } },
+            ["/api/v1/postings"] = new { post = new { summary = "Capture posting with SSRF-guarded fetch & fit check" } },
+            ["/api/v1/fit-check"] = new { post = new { summary = "Run ad-hoc deterministic fit check" } },
+            ["/api/v1/resumes"] = new { get = new { summary = "List resume versions" }, post = new { summary = "Upload resume PDF (multipart/form-data)" } },
+            ["/api/v1/stories"] = new { get = new { summary = "List STAR Story Bank" }, post = new { summary = "Upsert STAR Story Bank item" } },
+            ["/api/v1/sync/outcome"] = new { post = new { summary = "Idempotent single application outcome sync" } },
+            ["/api/v1/sync/batch"] = new { post = new { summary = "Idempotent batch outcome sync (up to 200 items)" } },
+            ["/api/v1/sync/workspace"] = new { post = new { summary = "Idempotent full workspace sync (profile + applications + stories)" } },
+            ["/api/v1/export"] = new { get = new { summary = "Full JSON data portability export" } }
+        }
+    });
+});
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapRazorPages();
 
 app.Run();
+
+public partial class Program { }

@@ -24,10 +24,13 @@ jobs:
           dotnet-version: '10.x'
 
       - name: Build with dotnet
-        run: dotnet build --configuration Release
+        run: dotnet build JobHuntHQ.csproj --configuration Release
+
+      - name: Run automated test suite (CI quality gate)
+        run: dotnet test JobHuntHQ.Tests/JobHuntHQ.Tests.csproj --configuration Release --verbosity normal
 
       - name: dotnet publish
-        run: dotnet publish -c Release -o ${{env.DOTNET_ROOT}}/myapp
+        run: dotnet publish JobHuntHQ.csproj -c Release -o ${{env.DOTNET_ROOT}}/myapp
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4

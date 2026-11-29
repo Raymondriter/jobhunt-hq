@@ -154,7 +154,7 @@ public static class EmailParserService
 
         // Pattern A: "Your interview with <Company> – <Role>" or "for the <Role> role/position at <Company>"
         var mRoleAtCo = Regex.Match(text,
-            @"(?:application\s+for\s+the|interview\s+for\s+the|applying\s+to\s+the|received\s+your\s+application\s+for)\s+([^\n\.\!]{3,110}?)\s+(?:role|position|job)\s+at\s+([A-Z][A-Za-z0-9&,\.\- ]{1,70}?)(?:[\.\!\n,]|$)",
+            @"(?:application\s+for\s+the|interview\s+for\s+the|applying\s+to\s+the|received\s+your\s+application\s+for)\s+([^\n\!]{3,110}?)\s+(?:role|position|job)\s+at\s+([A-Z][A-Za-z0-9&,\.\- ]{1,70}?)(?:[\.\!\n,]|$)",
             RegexOptions.IgnoreCase);
         if (mRoleAtCo.Success)
         {
@@ -166,7 +166,7 @@ public static class EmailParserService
         if (string.IsNullOrWhiteSpace(role))
         {
             var mWorkableRole = Regex.Match(text,
-                @"application\s+for\s+(?:the\s+)?([^\n\.]{3,110}?)\s+(?:job|position|role)\b",
+                @"application\s+for\s+(?:the\s+)?([^\n\!]{3,110}?)\s+(?:job|position|role)\b",
                 RegexOptions.IgnoreCase);
             if (mWorkableRole.Success)
             {

@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /About
+Allow: /Privacy
+Allow: /llms.txt
+Disallow: /dashboard
+Disallow: /Applications
+Disallow: /Board
+Disallow: /Interviews
+Disallow: /Resumes
+Disallow: /Profile
+Disallow: /Import
+Disallow: /Identity
+Disallow: /api/
+Disallow: /calendar/

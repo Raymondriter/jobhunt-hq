@@ -143,4 +143,13 @@ public class HomeController : Controller
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
+
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public new IActionResult StatusCode(int code = 404)
+    {
+        Response.StatusCode = code is >= 400 and < 600 ? code : 404;
+        ViewData["StatusCode"] = Response.StatusCode;
+        ViewData["CorrelationId"] = HttpContext.TraceIdentifier;
+        return View("StatusCode");
+    }
 }

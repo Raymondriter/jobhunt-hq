@@ -4,9 +4,35 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - JobHunt HQ</title>
+    <meta name="description" content="Track every application, check fit against your criteria, prepare with your own AI, and run interviews from one calm workspace — never auto-submits." />
+    <meta property="og:title" content="@ViewData["Title"] — JobHunt HQ" />
+    <meta property="og:description" content="Track every application. Prepare with your own AI. Apply as yourself." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('jhq-theme');
+                if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+            var themeBtn = document.getElementById('theme-toggle');
+            if (themeBtn) {
+                themeBtn.addEventListener('click', function () {
+                    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                    var next = isDark ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', next);
+                    try { localStorage.setItem('jhq-theme', next); } catch (e) {}
+                });
+            }
+        })();
+    </script>
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
@@ -47,11 +73,12 @@
                     }
                 </div>
                 <partial name="_LoginPartial" />
+                <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
             </nav>
         </div>
     </header>
 
-    <main role="main" class="container @(wideContainer ? "container-wide" : "") site-main">
+    <main id="main-content" role="main" class="container @(wideContainer ? "container-wide" : "") site-main">
         @if (TempData["StatusMessage"] is string statusMessage && !string.IsNullOrWhiteSpace(statusMessage))
         {
             <div class="flash-banner flash-success" role="status">
@@ -90,6 +117,15 @@
                     var expanded = toggle.getAttribute('aria-expanded') === 'true';
                     toggle.setAttribute('aria-expanded', String(!expanded));
                     nav.classList.toggle('nav-open', !expanded);
+                });
+            }
+            var themeBtn = document.getElementById('theme-toggle');
+            if (themeBtn) {
+                themeBtn.addEventListener('click', function () {
+                    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                    var next = isDark ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', next);
+                    try { localStorage.setItem('jhq-theme', next); } catch (e) {}
                 });
             }
         })();
