@@ -1,0 +1,50 @@
+schema: spec-driven
+
+# openspec-phase2-context
+context: |
+  Tech stack: .NET 10 LTS, ASP.NET Core MVC + Razor Pages, EF Core (Azure SQL in Production, SQLite in Development/Tests), xUnit + WebApplicationFactory
+  Build: dotnet build JobHuntHQ.csproj --configuration Release
+  Test: dotnet test JobHuntHQ.Tests/JobHuntHQ.Tests.csproj --configuration Release
+  Inferred from: JobHuntHQ.csproj, JobHuntHQ.Tests/JobHuntHQ.Tests.csproj, README.md, brand.md, PRODUCT.md
+  Hard invariants:
+    - Never-submit rule: JobHunt HQ never submits applications, never logs into job boards/ATS as the user, and has no /api/v1 submit endpoint ever.
+    - Privacy & tenant isolation: Every query is scoped to UserId; cross-tenant access returns 404/401/403; personal tracker rows live only in gitignored App_Data/ or the database (never committed to git).
+    - Cost guardrail: Keep hosting at $0/month on Azure App Service F1 + Azure SQL Serverless Free Offer (AutoPause) + Functions Consumption + public GitHub Actions; zero server-hosted LLM billing.
+  Jira: JOBHUNT on rpr2998.atlassian.net. Name changes <jobhunt-N>-short-name (lowercase key) and set x-jiraKey: JOBHUNT-N in the change's .openspec.yaml. Jira updates go through OpenRig approval drafts (see ~/Developer/Dev/OpenRig/CULTURE.md); never write to Jira directly.
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
+
+# openspec-jira (read by OpenRig; OpenSpec ignores x- keys)
+x-jira:
+  site: https://rpr2998.atlassian.net
+  project: JOBHUNT
+  jql: "project = JOBHUNT AND statusCategory != Done ORDER BY updated DESC"
