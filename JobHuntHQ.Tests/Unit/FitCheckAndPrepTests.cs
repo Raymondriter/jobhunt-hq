@@ -144,4 +144,29 @@ public class FitCheckAndPrepTests
         Assert.True(token.HasScope("applications:write"));
         Assert.False(token.HasScope(ApiToken.CalendarScope));
     }
+
+    [Fact]
+    public void PipelineAnalytics_ComputesFunnelWeeklyVelocityAndInsights()
+    {
+        var today = new DateOnly(2026, 11, 30);
+        var apps = new List<JobApplication>
+        {
+            new() { Status = ApplicationStatus.Saved, DateSaved = today },
+            new() { Status = ApplicationStatus.Applied, DateSaved = today.AddDays(-20), DateApplied = today.AddDays(-20), FitVerdict = FitCheckService.VerdictStrongFit },
+            new() { Status = ApplicationStatus.Interview, DateSaved = today.AddDays(-5), DateApplied = today.AddDays(-5), FitVerdict = FitCheckService.VerdictStrongFit },
+            new() { Status = ApplicationStatus.Offer, DateSaved = today.AddDays(-2), DateApplied = today.AddDays(-2), FitVerdict = FitCheckService.VerdictPossible },
+            new() { Status = ApplicationStatus.Rejected, DateSaved = today.AddDays(-10), DateApplied = today.AddDays(-10) }
+        };
+
+        var snap = PipelineAnalyticsService.Compute(apps, today);
+        Assert.Equal(5, snap.TotalTracked);
+        Assert.Equal(4, snap.SubmittedCount);
+        Assert.Equal(3, snap.RespondedCount);
+        Assert.Equal(2, snap.InterviewOrOfferCount);
+        Assert.Equal(1, snap.OfferCount);
+        Assert.Equal(1, snap.QuietOver14DaysCount);
+        Assert.Equal(6, snap.WeeklyVelocity.Count);
+        Assert.Equal(4, snap.Funnel.Count);
+        Assert.Contains(snap.Insights, i => i.Contains("50%"));
+    }
 }

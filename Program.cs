@@ -257,6 +257,8 @@ app.MapGet("/api/v1/openapi.json", (HttpContext ctx) =>
             ["/api/v1/sync/outcome"] = new { post = new { summary = "Idempotent single application outcome sync" } },
             ["/api/v1/sync/batch"] = new { post = new { summary = "Idempotent batch outcome sync (up to 200 items)" } },
             ["/api/v1/sync/workspace"] = new { post = new { summary = "Idempotent full workspace sync (profile + applications + stories)" } },
+            ["/api/v1/inbound/email"] = new { post = new { summary = "Signed inbound ATS email forwarding webhook (inbound:email)" } },
+            ["/api/v1/analytics"] = new { get = new { summary = "Pipeline conversion funnel, 6-week velocity, and insights (applications:read)" } },
             ["/api/v1/export"] = new { get = new { summary = "Full JSON data portability export" } }
         }
     });

@@ -680,6 +680,28 @@ public class ApiV1Controller : ControllerBase
         return Ok(export);
     }
 
+    [HttpGet("analytics")]
+    public async Task<IActionResult> GetAnalytics()
+    {
+        var (token, err) = await AuthorizeTokenAsync("applications:read");
+        if (err is not null) return err;
+
+        var apps = await _context.JobApplications
+            .Where(a => a.UserId == token!.UserId)
+            .Select(a => new JobApplication
+            {
+                Id = a.Id,
+                Status = a.Status,
+                DateSaved = a.DateSaved,
+                DateApplied = a.DateApplied,
+                FitVerdict = a.FitVerdict
+            })
+            .ToListAsync();
+
+        var snapshot = PipelineAnalyticsService.Compute(apps, DateOnly.FromDateTime(DateTime.Today));
+        return Ok(snapshot);
+    }
+
     // ---------- Inbound Forwarded Email Webhook (Cloudflare Email Routing) ----------
 
     [HttpPost("inbound/email")]

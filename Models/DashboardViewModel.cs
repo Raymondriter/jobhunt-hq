@@ -44,4 +44,7 @@ public class DashboardViewModel
     public List<JobApplication> QuietApplications { get; set; } = new();
 
     public int QuietApplicationsTotalCount { get; set; }
+
+    /// <summary>Deterministic conversion funnel, 6-week velocity, and factual insights.</summary>
+    public Services.PipelineAnalyticsSnapshot Analytics { get; set; } = new();
 }

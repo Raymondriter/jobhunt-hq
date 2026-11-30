@@ -2027,3 +2027,84 @@ html[data-theme="dark"] .button-secondary {
 html[data-theme="dark"] a {
     color: #60a5fa;
 }
+
+/* ---------- Pipeline Analytics & Weekly Velocity ---------- */
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.funnel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.75rem;
+}
+.funnel-row-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    margin-bottom: 0.2rem;
+}
+.funnel-track {
+    height: 10px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+html[data-theme="dark"] .funnel-track {
+    background: #334155;
+}
+.funnel-fill {
+    height: 100%;
+    border-radius: 999px;
+}
+.funnel-bar-applied { background: #2563eb; }
+.funnel-bar-responded { background: #0891b2; }
+.funnel-bar-interview { background: #d97706; }
+.funnel-bar-offer { background: #16a34a; }
+
+.velocity-chart {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.5rem;
+    align-items: end;
+    height: 165px;
+    margin-top: 0.85rem;
+}
+.velocity-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+}
+.velocity-count {
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+.velocity-bar-wrap {
+    flex: 1;
+    width: 100%;
+    max-width: 38px;
+    display: flex;
+    align-items: flex-end;
+    background: rgba(148, 163, 184, 0.14);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.velocity-bar {
+    width: 100%;
+    background: #1d4e89;
+    border-radius: 6px 6px 0 0;
+}
+html[data-theme="dark"] .velocity-bar {
+    background: #3b82f6;
+}
+.velocity-label {
+    font-size: 0.74rem;
+    margin-top: 0.35rem;
+    opacity: 0.8;
+    white-space: nowrap;
+}

@@ -192,6 +192,12 @@ public class ApiAndSecurityIntegrationTests : IClassFixture<JobHuntWebFactory>
         Assert.Equal(HttpStatusCode.OK, validFeed.StatusCode);
         var icsBody = await validFeed.Content.ReadAsStringAsync();
         Assert.Contains("Northstar Cloud", icsBody);
+
+        // 7. Analytics endpoint reflects Alice's isolated funnel (1 submitted Interview, 1 Saved)
+        var analyticsA = await clientA.GetFromJsonAsync<JsonElement>("/api/v1/analytics");
+        Assert.Equal(2, analyticsA.GetProperty("totalTracked").GetInt32());
+        Assert.Equal(1, analyticsA.GetProperty("submittedCount").GetInt32());
+        Assert.Equal(1, analyticsA.GetProperty("interviewOrOfferCount").GetInt32());
     }
 
     [Fact]

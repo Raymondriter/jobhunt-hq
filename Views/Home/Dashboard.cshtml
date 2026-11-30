@@ -100,6 +100,60 @@
     }
 </div>
 
+@if (Model.Analytics.SubmittedCount > 0)
+{
+    <section class="dashboard-section analytics-grid" aria-label="Search analytics and weekly velocity">
+        <div class="prepare-card">
+            <div class="section-heading">
+                <h2 style="margin: 0;">Conversion funnel</h2>
+                <span class="file-meta">@Model.Analytics.AppliedLast7Days sent in last 7 days</span>
+            </div>
+            <div class="funnel-list">
+                @foreach (var stage in Model.Analytics.Funnel)
+                {
+                    <div class="funnel-row">
+                        <div class="funnel-row-header">
+                            <span>@stage.Label</span>
+                            <strong>@stage.Count <span class="file-meta" style="display:inline;">(@stage.PercentOfSubmitted%)</span></strong>
+                        </div>
+                        <div class="funnel-track">
+                            <div class="funnel-fill @stage.ColorClass" style="width: @(stage.Count == 0 ? 0 : Math.Max(4, stage.PercentOfSubmitted))%;"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+            @if (Model.Analytics.Insights.Count > 0)
+            {
+                <ul class="fit-reasons" style="margin-top: 0.85rem;">
+                    @foreach (var tip in Model.Analytics.Insights)
+                    {
+                        <li>@tip</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="prepare-card">
+            <div class="section-heading">
+                <h2 style="margin: 0;">Weekly application pace</h2>
+                <span class="file-meta">Last 6 weeks</span>
+            </div>
+            <div class="velocity-chart" role="img" aria-label="Weekly applications submitted over the last 6 weeks">
+                @foreach (var wk in Model.Analytics.WeeklyVelocity)
+                {
+                    <div class="velocity-col">
+                        <span class="velocity-count">@wk.Count</span>
+                        <div class="velocity-bar-wrap">
+                            <div class="velocity-bar" style="height: @wk.BarHeightPercent%;"></div>
+                        </div>
+                        <span class="velocity-label">@wk.WeekLabel</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
 @if (Model.UpcomingInterviews.Count > 0 || Model.ActiveInterviewApplications.Count > 0)
 {
     <section class="dashboard-section interview-spotlight">

@@ -107,6 +107,18 @@ public class HomeController : Controller
             + statusCounts[ApplicationStatus.Offer]
             + statusCounts[ApplicationStatus.Rejected];
 
+        var allForAnalytics = await mine
+            .Select(a => new JobApplication
+            {
+                Id = a.Id,
+                Status = a.Status,
+                DateSaved = a.DateSaved,
+                DateApplied = a.DateApplied,
+                FitVerdict = a.FitVerdict
+            })
+            .ToListAsync();
+        var analytics = PipelineAnalyticsService.Compute(allForAnalytics, today);
+
         var model = new DashboardViewModel
         {
             StatusCounts = statusCounts,
@@ -123,7 +135,8 @@ public class HomeController : Controller
             Today = today,
             RecentlyUpdated = recent,
             QuietApplications = quietApps,
-            QuietApplicationsTotalCount = quietTotal
+            QuietApplicationsTotalCount = quietTotal,
+            Analytics = analytics
         };
         return View("Dashboard", model);
     }
