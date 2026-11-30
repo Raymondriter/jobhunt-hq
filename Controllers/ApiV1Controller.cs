@@ -631,9 +631,7 @@ public class ApiV1Controller : ControllerBase
             .OrderBy(r => r.RoundNumber)
             .ThenBy(r => r.ScheduledLocal)
             .ToList();
-        var focus = roundId.HasValue
-            ? rounds.FirstOrDefault(r => r.Id == roundId.Value)
-            : rounds.FirstOrDefault(r => !r.Completed) ?? rounds.LastOrDefault();
+        var focus = InterviewPacketService.ResolveFocusRound(rounds, roundId);
         var stories = await _context.StoryBankItems
             .Where(s => s.UserId == userId)
             .OrderByDescending(s => s.UpdatedUtc)

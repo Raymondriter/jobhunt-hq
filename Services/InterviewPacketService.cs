@@ -415,6 +415,31 @@ public class InterviewPacketService
         });
     }
 
+    /// <summary>
+    /// Resolves the focused interview round for workspace views, packet downloads,
+    /// and API v1 responses. When <paramref name="requestedRoundId"/> is null,
+    /// non-positive, or no longer exists on the application, falls back cleanly to
+    /// the next upcoming incomplete round (or the latest completed round).
+    /// </summary>
+    public static InterviewRound? ResolveFocusRound(IReadOnlyList<InterviewRound> rounds, int? requestedRoundId)
+    {
+        if (rounds.Count == 0)
+        {
+            return null;
+        }
+
+        if (requestedRoundId is > 0)
+        {
+            var matched = rounds.FirstOrDefault(r => r.Id == requestedRoundId.Value);
+            if (matched is not null)
+            {
+                return matched;
+            }
+        }
+
+        return rounds.FirstOrDefault(r => !r.Completed) ?? rounds.LastOrDefault();
+    }
+
     public static string BuildIcsCalendarInvite(JobApplication app, InterviewRound round, string? cheatSheetUrl)
     {
         var startLocal = round.ScheduledLocal ?? DateTime.Now.AddDays(1);
@@ -452,8 +477,17 @@ public class InterviewPacketService
         sb.Append("BEGIN:VEVENT\r\n");
         sb.Append($"UID:{IcsEscape(uid)}\r\n");
         sb.Append($"DTSTAMP:{DateTime.UtcNow:yyyyMMddTHHmmssZ}\r\n");
-        sb.Append($"DTSTART:{startLocal:yyyyMMddTHHmmss}\r\n");
-        sb.Append($"DTEND:{endLocal:yyyyMMddTHHmmss}\r\n");
+        var ianaTz = ResolveIanaTimeZone(round.TimeZoneLabel);
+        if (ianaTz is not null)
+        {
+            sb.Append($"DTSTART;TZID={ianaTz}:{startLocal:yyyyMMddTHHmmss}\r\n");
+            sb.Append($"DTEND;TZID={ianaTz}:{endLocal:yyyyMMddTHHmmss}\r\n");
+        }
+        else
+        {
+            sb.Append($"DTSTART:{startLocal:yyyyMMddTHHmmss}\r\n");
+            sb.Append($"DTEND:{endLocal:yyyyMMddTHHmmss}\r\n");
+        }
         sb.Append($"SUMMARY:{IcsEscape(summary)}\r\n");
         if (!string.IsNullOrWhiteSpace(round.MeetingUrl))
         {

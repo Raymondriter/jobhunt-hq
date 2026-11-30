@@ -265,6 +265,47 @@ a:hover {
     color: #7a1f1f;
 }
 
+.flash-banner-warn {
+    background: #fff9e6;
+    border-color: #f0d58c;
+    border-left-color: #d97706;
+    color: #78350f;
+}
+
+.flash-banner-warn a {
+    color: #92400e;
+}
+
+/* Policy reminder banner — intentionally NOT hidden by @media print */
+.policy-banner {
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-weight: 500;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #dc2626;
+    color: #7f1d1d;
+}
+
+[data-theme="dark"] .flash-banner-warn {
+    background: #332611;
+    border-color: #78531b;
+    border-left-color: #f59e0b;
+    color: #fef3c7;
+}
+
+[data-theme="dark"] .flash-banner-warn a {
+    color: #fde68a;
+}
+
+[data-theme="dark"] .policy-banner {
+    background: #3b1519;
+    border-color: #7f1d1d;
+    border-left-color: #f87171;
+    color: #fee2e2;
+}
+
 /* Landing page */
 
 .hero {
@@ -525,7 +566,9 @@ a:hover {
 
 .heading-actions {
     display: inline-flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
+    max-width: 100%;
 }
 
 .page-note,
@@ -574,6 +617,24 @@ a:hover {
 
 .row-actions {
     white-space: nowrap;
+}
+
+.round-card .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    white-space: normal;
+    max-width: 100%;
+}
+
+.round-card .row-actions a + a {
+    margin-left: 0;
+}
+
+.round-card .ready-prompt-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
 
 .row-actions a + a {

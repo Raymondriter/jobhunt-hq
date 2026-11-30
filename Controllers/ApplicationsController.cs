@@ -751,7 +751,8 @@ public class ApplicationsController : Controller
         string? elevatorPitch,
         string? companyResearch,
         string? gapBridgesNotes = null,
-        bool noLiveAiPolicy = false)
+        bool noLiveAiPolicy = false,
+        int? focusRoundId = null)
     {
         var application = await FindMineAsync(id);
         if (application == null)
@@ -762,7 +763,7 @@ public class ApplicationsController : Controller
         if (!await ResumeBelongsToMeAsync(resumeVersionId))
         {
             TempData["ErrorMessage"] = "Please choose one of your own resume versions.";
-            return RedirectToAction(nameof(Interview), new { id });
+            return RedirectToAction(nameof(Interview), new { id, focusRoundId });
         }
 
         if (Enum.IsDefined(status))
@@ -776,15 +777,18 @@ public class ApplicationsController : Controller
         }
 
         application.ResumeVersionId = resumeVersionId;
-        application.ElevatorPitch = TruncateText(elevatorPitch, 2000);
-        application.CompanyResearch = TruncateText(companyResearch, 4000);
-        application.GapBridgesNotes = TruncateText(gapBridgesNotes, 4000);
+        application.ElevatorPitch = InputSanitizer.TruncateSafe(elevatorPitch, 2000, out var pitchTrimmed);
+        application.CompanyResearch = InputSanitizer.TruncateSafe(companyResearch, 4000, out var researchTrimmed);
+        application.GapBridgesNotes = InputSanitizer.TruncateSafe(gapBridgesNotes, 4000, out var gapsTrimmed);
         application.NoLiveAiPolicy = noLiveAiPolicy;
         application.UpdatedUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
-        TempData["StatusMessage"] = "Interview pitch, gap bridges, policy, and packet context saved.";
-        return RedirectToAction(nameof(Interview), new { id });
+        var trimmedAny = pitchTrimmed || researchTrimmed || gapsTrimmed;
+        TempData["StatusMessage"] = trimmedAny
+            ? "Interview pitch, gap bridges, policy, and packet context saved. Note: one or more fields exceeded the maximum character limit and were trimmed."
+            : "Interview pitch, gap bridges, policy, and packet context saved.";
+        return RedirectToAction(nameof(Interview), new { id, focusRoundId });
     }
 
     // POST: Applications/SaveInterviewRound/5 — add or update an interview round.
@@ -832,16 +836,17 @@ public class ApplicationsController : Controller
         }
 
         round.RoundNumber = Math.Clamp(roundNumber <= 0 ? 1 : roundNumber, 1, 20);
+        var roundTrimmed = false;
         round.RoundType = string.IsNullOrWhiteSpace(roundType)
             ? "Interview"
-            : TruncateText(roundType, 100)!;
+            : InputSanitizer.TruncateSafe(roundType, 100, out roundTrimmed)!;
         round.ScheduledLocal = scheduledLocal;
-        round.TimeZoneLabel = TruncateText(timeZoneLabel, 60);
+        round.TimeZoneLabel = InputSanitizer.TruncateSafe(timeZoneLabel, 60, out var tzTrimmed);
         round.DurationMinutes = Math.Clamp(durationMinutes <= 0 ? 45 : durationMinutes, 10, 480);
-        round.MeetingUrl = TruncateText(meetingUrl, 1000);
-        round.Interviewers = TruncateText(interviewers, 500);
-        round.PrepNotes = TruncateText(prepNotes, 4000);
-        round.QuestionsToAsk = TruncateText(questionsToAsk, 4000);
+        round.MeetingUrl = InputSanitizer.TruncateSafe(meetingUrl, 1000, out var urlTrimmed);
+        round.Interviewers = InputSanitizer.TruncateSafe(interviewers, 500, out var intTrimmed);
+        round.PrepNotes = InputSanitizer.TruncateSafe(prepNotes, 4000, out var prepTrimmed);
+        round.QuestionsToAsk = InputSanitizer.TruncateSafe(questionsToAsk, 4000, out var qTrimmed);
         round.UpdatedUtc = DateTime.UtcNow;
 
         // If the application was still in Saved or Applied, promote it automatically.
@@ -865,9 +870,13 @@ public class ApplicationsController : Controller
         application.UpdatedUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
-        TempData["StatusMessage"] = roundId is > 0
+        var anyRoundTrimmed = roundTrimmed || tzTrimmed || urlTrimmed || intTrimmed || prepTrimmed || qTrimmed;
+        var baseRoundMsg = roundId is > 0
             ? $"Updated Round {round.RoundNumber} ({round.RoundType})."
             : $"Scheduled Round {round.RoundNumber} ({round.RoundType}) for {application.Company}.";
+        TempData["StatusMessage"] = anyRoundTrimmed
+            ? baseRoundMsg + " Note: one or more fields exceeded the maximum length and were trimmed."
+            : baseRoundMsg;
         return RedirectToAction(nameof(Interview), new { id, focusRoundId = round.Id });
     }
 
@@ -895,7 +904,7 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
-        round.DebriefNotes = TruncateText(debriefNotes, 4000);
+        round.DebriefNotes = InputSanitizer.TruncateSafe(debriefNotes, 4000, out var debriefTrimmed);
         round.Completed = completed;
         round.UpdatedUtc = DateTime.UtcNow;
 
@@ -916,9 +925,12 @@ public class ApplicationsController : Controller
         application.UpdatedUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
-        TempData["StatusMessage"] = followUpPreset is not null
+        var baseDebriefMsg = followUpPreset is not null
             ? $"Saved debrief for Round {round.RoundNumber} and scheduled your next follow-up."
             : $"Saved notes for Round {round.RoundNumber} ({round.RoundType}).";
+        TempData["StatusMessage"] = debriefTrimmed
+            ? baseDebriefMsg + " Note: debrief notes exceeded the 4,000-character limit and were trimmed."
+            : baseDebriefMsg;
         return RedirectToAction(nameof(Interview), new { id, live, focusRoundId = round.Id });
     }
 
@@ -1015,9 +1027,7 @@ public class ApplicationsController : Controller
             .ThenBy(r => r.Id)
             .ToList();
 
-        var focusRound = focusRoundId.HasValue
-            ? rounds.FirstOrDefault(r => r.Id == focusRoundId.Value)
-            : rounds.FirstOrDefault(r => !r.Completed) ?? rounds.LastOrDefault();
+        var focusRound = InterviewPacketService.ResolveFocusRound(rounds, focusRoundId);
 
         var stories = await _context.StoryBankItems
             .Where(s => s.UserId == CurrentUserId)
@@ -1075,15 +1085,8 @@ public class ApplicationsController : Controller
         };
     }
 
-    private static string? TruncateText(string? value, int maxLength)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-        var trimmed = value.Trim();
-        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
-    }
+    private static string? TruncateText(string? value, int maxLength) =>
+        InputSanitizer.TruncateSafe(value, maxLength);
 
     /// <summary>Assembles the packet data: profile, chosen resume (+ text extraction), duplicate-company count.</summary>
     private async Task<AiPacketData> BuildPacketDataAsync(JobApplication application)
@@ -1158,12 +1161,8 @@ public class ApplicationsController : Controller
         application.FitReasons = result.ReasonsText;
     }
 
-    private static string SanitizeFileName(string value)
-    {
-        var invalid = Path.GetInvalidFileNameChars();
-        var cleaned = new string(value.Select(c => invalid.Contains(c) ? '-' : c).ToArray()).Trim();
-        return string.IsNullOrWhiteSpace(cleaned) ? "application" : cleaned;
-    }
+    private static string SanitizeFileName(string value) =>
+        InputSanitizer.SanitizeFileName(value);
 
     private async Task<List<SelectListItem>> GetResumeOptionsAsync(int? selectedId)
     {

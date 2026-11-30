@@ -70,7 +70,7 @@
 
     @if (app.NoLiveAiPolicy)
     {
-        <div class="flash-banner" role="alert" style="background:#fef2f2; border-color:#fecaca; border-left-color:#dc2626; margin-bottom:1rem;">
+        <div class="policy-banner" role="alert">
             <strong>No-Live-AI Policy Reminder:</strong> Close all AI chatbots and assistant windows before joining this call. Speak purely from your own experience and static notes.
         </div>
     }
@@ -189,7 +189,7 @@
                         <input type="hidden" name="live" value="true" />
                         <div class="form-row">
                             <label for="live-debrief" class="visually-hidden">Live call notes and debrief</label>
-                            <textarea id="live-debrief" name="debriefNotes" rows="8" placeholder="Jot down what they emphasize, questions they ask, team details, compensation numbers mentioned, and next steps…">@focus.DebriefNotes</textarea>
+                            <textarea id="live-debrief" name="debriefNotes" rows="8" maxlength="4000" placeholder="Jot down what they emphasize, questions they ask, team details, compensation numbers mentioned, and next steps…">@focus.DebriefNotes</textarea>
                         </div>
                         <label class="board-toggle-label" style="margin-bottom: 0.65rem;">
                             <input type="checkbox" name="completed" value="true" checked="@focus.Completed" />
@@ -232,7 +232,7 @@ else
 
     @if (string.IsNullOrWhiteSpace(app.PostingText))
     {
-        <div class="flash-banner" style="background: #fff9e6; border-color: #f0d58c; border-left-color: #e0a800;">
+        <div class="flash-banner flash-banner-warn">
             <strong>Tip — add the job description for sharper mock interviews:</strong>
             This application doesn't have posting text captured yet (common for CSV imports).
             <a asp-action="Edit" asp-route-id="@app.Id"><strong>Open Edit &amp; click "Fetch from URL" or paste the posting</strong></a> so your must-have checklist, STAR story matcher, and Interview AI Packet align with every requirement.
@@ -350,7 +350,7 @@ else
                             <form asp-action="SaveRoundDebrief" asp-route-id="@app.Id" method="post" class="workspace-form">
                                 <input type="hidden" name="roundId" value="@r.Id" />
                                 <div class="form-row">
-                                    <textarea name="debriefNotes" rows="3" placeholder="Record questions they asked, how your answers landed, compensation/timeline signals, and action items…">@r.DebriefNotes</textarea>
+                                    <textarea name="debriefNotes" rows="3" maxlength="4000" placeholder="Record questions they asked, how your answers landed, compensation/timeline signals, and action items…">@r.DebriefNotes</textarea>
                                 </div>
                                 <div class="button-row">
                                     <label class="board-toggle-label">
@@ -382,7 +382,7 @@ else
                     </div>
                     <div class="form-row">
                         <label for="round-type">Round type</label>
-                        <input type="text" id="round-type" name="roundType" list="round-type-options" value="@(editRound?.RoundType ?? "Recruiter Screen")" required />
+                        <input type="text" id="round-type" name="roundType" list="round-type-options" maxlength="100" value="@(editRound?.RoundType ?? "Recruiter Screen")" required />
                         <datalist id="round-type-options">
                             @foreach (var rt in InterviewRound.CommonRoundTypes)
                             {
@@ -396,7 +396,7 @@ else
                     </div>
                     <div class="form-row">
                         <label for="round-tz">Time zone</label>
-                        <input type="text" id="round-tz" name="timeZoneLabel" value="@(editRound?.TimeZoneLabel ?? "ET")" placeholder="ET, PT, UTC…" />
+                        <input type="text" id="round-tz" name="timeZoneLabel" maxlength="60" value="@(editRound?.TimeZoneLabel ?? "ET")" placeholder="ET, PT, UTC…" />
                     </div>
                     <div class="form-row">
                         <label for="round-dur">Duration (min)</label>
@@ -404,21 +404,21 @@ else
                     </div>
                     <div class="form-row">
                         <label for="round-url">Meeting link / location</label>
-                        <input type="text" id="round-url" name="meetingUrl" value="@editRound?.MeetingUrl" placeholder="https://zoom.us/j/… or Phone call" />
+                        <input type="text" id="round-url" name="meetingUrl" maxlength="1000" value="@editRound?.MeetingUrl" placeholder="https://zoom.us/j/… or Phone call" />
                     </div>
                 </div>
                 <div class="form-row">
                     <label for="round-who">Interviewer(s) &amp; titles</label>
-                    <input type="text" id="round-who" name="interviewers" value="@editRound?.Interviewers" placeholder="e.g. Jordan Taylor (Senior Engineering Manager)" />
+                    <input type="text" id="round-who" name="interviewers" maxlength="500" value="@editRound?.Interviewers" placeholder="e.g. Jordan Taylor (Senior Engineering Manager)" />
                 </div>
                 <div class="form-grid">
                     <div class="form-row">
                         <label for="round-prep">Round focus &amp; topics to review</label>
-                        <textarea id="round-prep" name="prepNotes" rows="3" placeholder="e.g. 30-min intro + background walkthrough + Azure/.NET architecture questions…">@editRound?.PrepNotes</textarea>
+                        <textarea id="round-prep" name="prepNotes" rows="3" maxlength="4000" placeholder="e.g. 30-min intro + background walkthrough + Azure/.NET architecture questions…">@editRound?.PrepNotes</textarea>
                     </div>
                     <div class="form-row">
                         <label for="round-q">Questions you want to ask in this round</label>
-                        <textarea id="round-q" name="questionsToAsk" rows="3" placeholder="e.g. Team roadmap for the next 6 months, deployment cadence, on-call expectations…">@editRound?.QuestionsToAsk</textarea>
+                        <textarea id="round-q" name="questionsToAsk" rows="3" maxlength="4000" placeholder="e.g. Team roadmap for the next 6 months, deployment cadence, on-call expectations…">@editRound?.QuestionsToAsk</textarea>
                     </div>
                 </div>
                 <div class="button-row">
@@ -460,6 +460,10 @@ else
         </div>
 
         <form asp-action="SaveInterviewOverview" asp-route-id="@app.Id" method="post" class="workspace-form">
+            @if (focus is not null)
+            {
+                <input type="hidden" name="focusRoundId" value="@focus.Id" />
+            }
             <div class="form-grid">
                 <div class="form-row">
                     <label for="int-status">Pipeline status</label>
@@ -480,11 +484,11 @@ else
             <div class="form-grid">
                 <div class="form-row">
                     <label for="int-pitch">60-second "Tell me about yourself &amp; why @app.Company" pitch</label>
-                    <textarea id="int-pitch" name="elevatorPitch" rows="5" placeholder="Bullet your spoken arc: current base → core technical ownership → standout proof → why this team…">@app.ElevatorPitch</textarea>
+                    <textarea id="int-pitch" name="elevatorPitch" rows="5" maxlength="2000" placeholder="Bullet your spoken arc: current base → core technical ownership → standout proof → why this team…">@app.ElevatorPitch</textarea>
                 </div>
                 <div class="form-row">
                     <label for="int-research">Company, product &amp; team research</label>
-                    <textarea id="int-research" name="companyResearch" rows="5" placeholder="Key product lines, customers, engineering direction, or interviewer background…">@app.CompanyResearch</textarea>
+                    <textarea id="int-research" name="companyResearch" rows="5" maxlength="4000" placeholder="Key product lines, customers, engineering direction, or interviewer background…">@app.CompanyResearch</textarea>
                 </div>
             </div>
             <div class="form-row">
@@ -492,7 +496,7 @@ else
                     <label for="int-gaps">Requirement-to-evidence &amp; honest gap bridges</label>
                     <button type="button" class="button button-secondary button-small" id="load-gap-template" data-template="@Model.PrepGuide.StarterGapBridgesTemplate">Load starter map from skills</button>
                 </div>
-                <textarea id="int-gaps" name="gapBridgesNotes" rows="5" placeholder="Map matched skills to real production proof, and write honest transferable-experience bridges for any unlisted requirements…">@app.GapBridgesNotes</textarea>
+                <textarea id="int-gaps" name="gapBridgesNotes" rows="5" maxlength="4000" placeholder="Map matched skills to real production proof, and write honest transferable-experience bridges for any unlisted requirements…">@app.GapBridgesNotes</textarea>
             </div>
             <div class="prepare-card" style="margin-bottom: 0.9rem;">
                 <p style="margin:0 0 0.45rem;"><strong>Compensation guardrail:</strong> @Model.PrepGuide.CompensationScript</p>
@@ -548,6 +552,7 @@ else
             if (pStart && pDisp) {
                 pStart.addEventListener('click', function () {
                     if (pHandle) { clearInterval(pHandle); pHandle = null; pStart.textContent = 'Resume'; return; }
+                    if (pSec <= 0) { pSec = 60; pDisp.textContent = fmt(pSec); }
                     pStart.textContent = 'Pause';
                     pHandle = setInterval(function () {
                         if (pSec > 0) { pSec--; pDisp.textContent = fmt(pSec); }
@@ -559,13 +564,23 @@ else
                     pSec = 60; pDisp.textContent = fmt(pSec); pStart.textContent = 'Start 60s';
                 });
             }
-            // Load starter gap-bridge template button
+            // Load starter gap-bridge template button (idempotent — avoids duplicate appends)
             var gapBtn = document.getElementById('load-gap-template');
             var gapBox = document.getElementById('int-gaps');
             if (gapBtn && gapBox) {
+                var gapBtnOrig = gapBtn.textContent;
                 gapBtn.addEventListener('click', function () {
-                    if (!gapBox.value.trim()) { gapBox.value = gapBtn.dataset.template || ''; }
-                    else { gapBox.value = gapBox.value.trimEnd() + '\n\n' + (gapBtn.dataset.template || ''); }
+                    var tpl = (gapBtn.dataset.template || '').trim();
+                    if (!tpl) return;
+                    var cur = gapBox.value;
+                    if (cur.indexOf(tpl) !== -1 || (tpl.indexOf('HONEST GAP BRIDGES') !== -1 && cur.indexOf('HONEST GAP BRIDGES') !== -1)) {
+                        gapBtn.textContent = 'Already loaded';
+                        setTimeout(function () { gapBtn.textContent = gapBtnOrig; }, 1800);
+                        gapBox.focus();
+                        return;
+                    }
+                    if (!cur.trim()) { gapBox.value = tpl; }
+                    else { gapBox.value = cur.trimEnd() + '\n\n' + tpl; }
                     gapBox.focus();
                 });
             }
@@ -598,6 +613,7 @@ else
             }
             elStart.addEventListener('click', function () {
                 if (dHandle) { stopDrillTimer(); elStart.textContent = 'Resume'; return; }
+                if (dSec <= 0) { dSec = cards[idx].TargetSeconds || 60; elTimer.textContent = fmt(dSec); }
                 elStart.textContent = 'Pause';
                 dHandle = setInterval(function () {
                     if (dSec > 0) { dSec--; elTimer.textContent = fmt(dSec); }
@@ -676,19 +692,19 @@ else
                 <div class="form-grid">
                     <div class="form-row">
                         <label for="quick-story-s">Situation</label>
-                        <textarea id="quick-story-s" name="situation" rows="2"></textarea>
+                        <textarea id="quick-story-s" name="situation" rows="2" maxlength="2000"></textarea>
                     </div>
                     <div class="form-row">
                         <label for="quick-story-t">Task</label>
-                        <textarea id="quick-story-t" name="task" rows="2"></textarea>
+                        <textarea id="quick-story-t" name="task" rows="2" maxlength="2000"></textarea>
                     </div>
                     <div class="form-row">
                         <label for="quick-story-a">Action</label>
-                        <textarea id="quick-story-a" name="action" rows="2"></textarea>
+                        <textarea id="quick-story-a" name="action" rows="2" maxlength="3000"></textarea>
                     </div>
                     <div class="form-row">
                         <label for="quick-story-r">Result</label>
-                        <textarea id="quick-story-r" name="result" rows="2"></textarea>
+                        <textarea id="quick-story-r" name="result" rows="2" maxlength="2000"></textarea>
                     </div>
                 </div>
                 <button type="submit" class="button button-secondary">Save story &amp; refresh packet</button>

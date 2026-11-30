@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using JobHuntHQ.Data;
 using JobHuntHQ.Models;
+using JobHuntHQ.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -117,18 +118,21 @@ public class InterviewsController : Controller
             _context.StoryBankItems.Add(story);
         }
 
-        story.Title = Truncate(title.Trim(), 200)!;
-        story.Tags = Truncate(NullIfBlank(tags), 500);
-        story.Situation = Truncate(NullIfBlank(situation), 2000);
-        story.Task = Truncate(NullIfBlank(task), 2000);
-        story.Action = Truncate(NullIfBlank(action), 3000);
-        story.Result = Truncate(NullIfBlank(result), 2000);
+        story.Title = InputSanitizer.TruncateSafe(title, 200, out var t1)!;
+        story.Tags = InputSanitizer.TruncateSafe(tags, 500, out var t2);
+        story.Situation = InputSanitizer.TruncateSafe(situation, 2000, out var t3);
+        story.Task = InputSanitizer.TruncateSafe(task, 2000, out var t4);
+        story.Action = InputSanitizer.TruncateSafe(action, 3000, out var t5);
+        story.Result = InputSanitizer.TruncateSafe(result, 2000, out var t6);
         story.UpdatedUtc = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
-        TempData["StatusMessage"] = id is > 0
+        var baseStoryMsg = id is > 0
             ? $"Updated STAR story \"{story.Title}\"."
             : $"Added STAR story \"{story.Title}\" to your Story Bank.";
+        TempData["StatusMessage"] = (t1 || t2 || t3 || t4 || t5 || t6)
+            ? baseStoryMsg + " Note: one or more fields exceeded the maximum length and were trimmed."
+            : baseStoryMsg;
         return RedirectAfterStory(returnUrl);
     }
 

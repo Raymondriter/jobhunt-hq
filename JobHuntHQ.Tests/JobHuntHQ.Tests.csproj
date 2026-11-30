@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\JobHuntHQ.csproj" />
+    <ProjectReference Include="..\JobHuntHQ.Functions\JobHuntHQ.Functions.csproj" />
   </ItemGroup>
 
 </Project>
