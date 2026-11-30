@@ -1,0 +1,96 @@
+@using JobHuntHQ.Models
+@{
+    ViewData["Title"] = "API v1 Docs";
+    var host = $"{Context.Request.Scheme}://{Context.Request.Host}";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>JobHunt HQ REST API v1</h1>
+        <p class="detail-role">Bring-your-own-AI &amp; external agent integration — strictly read, prepare, and idempotent sync.</p>
+    </div>
+    <span class="heading-actions">
+        <a class="button" asp-controller="Profile" asp-action="Index" asp-fragment="api-tokens">Create API token</a>
+        <a class="button button-secondary" href="/api/v1/openapi.json" target="_blank" rel="noopener noreferrer">OpenAPI JSON &nearr;</a>
+    </span>
+</div>
+
+<section class="trust-callout" aria-label="API invariant">
+    <strong>Never-submit invariant:</strong> <code>/api/v1</code> has no submit endpoint — ever. Tokens are scoped per capability, stored only as SHA-256 hashes, isolated to your account, and revocable in one click.
+</section>
+
+<section class="dashboard-section">
+    <h2>Authentication &amp; Rate Limits</h2>
+    <p class="page-note">
+        Pass your personal <code>jhq_…</code> token in the <code>Authorization</code> header. General endpoints allow <strong>300 requests / 5 min</strong> per user; URL fetches allow 20 / 5 min and packet generation allows 30 / 5 min.
+    </p>
+    <pre class="code-block">curl -sS "@host/api/v1/profile" \
+  -H "Authorization: Bearer jhq_YOUR_TOKEN"</pre>
+</section>
+
+<section class="dashboard-section">
+    <h2>Capability Scopes</h2>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr><th>Scope</th><th>Allows</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var (scope, desc) in ApiToken.AllScopes)
+                {
+                    <tr>
+                        <td><code>@scope</code></td>
+                        <td>@desc</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="dashboard-section">
+    <h2>Endpoints</h2>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr><th>Method &amp; Path</th><th>Required Scope</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><code>GET /api/v1/profile</code></td><td><code>profile:read</code></td><td>Read target roles, keywords, pay floor, and standing answers.</td></tr>
+                <tr><td><code>PUT /api/v1/profile</code></td><td><code>profile:write</code></td><td>Upsert your search profile criteria and standing answers.</td></tr>
+                <tr><td><code>GET /api/v1/applications</code></td><td><code>applications:read</code></td><td>List applications (filter by <code>?status=</code>, <code>?dueBefore=</code>, <code>?limit=</code>).</td></tr>
+                <tr><td><code>POST /api/v1/applications</code></td><td><code>applications:write</code></td><td>Create a tracked application and run deterministic fit check.</td></tr>
+                <tr><td><code>PATCH /api/v1/applications/{id}</code></td><td><code>applications:write</code></td><td>Update fields, status, pitch, or company research.</td></tr>
+                <tr><td><code>POST /api/v1/postings</code></td><td><code>postings:write</code></td><td>Capture a posting (paste or SSRF-guarded URL fetch) as <code>Saved</code>.</td></tr>
+                <tr><td><code>POST /api/v1/fit-check</code></td><td><code>fitcheck:run</code></td><td>Run an ad-hoc deterministic fit check without saving.</td></tr>
+                <tr><td><code>GET /api/v1/applications/{id}/packet</code></td><td><code>packets:generate</code></td><td>Generate Application AI Packet (<code>?format=md|json</code>).</td></tr>
+                <tr><td><code>GET /api/v1/applications/{id}/interview-packet</code></td><td><code>packets:generate</code></td><td>Generate Interview AI Packet with rounds &amp; STAR Story Bank.</td></tr>
+                <tr><td><code>GET / POST /api/v1/resumes</code></td><td><code>applications:read</code> / <code>write</code></td><td>List or idempotently upload resume PDFs (<code>multipart/form-data</code>, 10 MB/file, 50 MB/user).</td></tr>
+                <tr><td><code>GET / POST /api/v1/stories</code></td><td><code>applications:read</code> / <code>write</code></td><td>List or idempotently upsert reusable STAR Story Bank items.</td></tr>
+                <tr><td><code>POST /api/v1/sync/outcome</code></td><td><code>applications:write</code></td><td>Idempotent single-attempt sync (never duplicates or downgrades interviews).</td></tr>
+                <tr><td><code>POST /api/v1/sync/batch</code></td><td><code>applications:write</code></td><td>Idempotent batch sync (up to 200 items per call).</td></tr>
+                <tr><td><code>POST /api/v1/sync/workspace</code></td><td><code>applications:write</code> (+ <code>profile:write</code>)</td><td>Full idempotent sync of profile, applications, rounds, and stories.</td></tr>
+                <tr><td><code>POST /api/v1/inbound/email</code></td><td><code>inbound:email</code></td><td>Signed inbound ATS email forwarding webhook (Cloudflare Email Routing).</td></tr>
+                <tr><td><code>GET /api/v1/analytics</code></td><td><code>applications:read</code></td><td>Conversion funnel, 6-week application pace, and pipeline insights.</td></tr>
+                <tr><td><code>GET /api/v1/export</code></td><td><code>applications:read</code></td><td>Full JSON data portability export of your account.</td></tr>
+                <tr><td><code>GET /calendar/feed/{key}.ics</code></td><td><code>calendar:read</code></td><td>Subscribable read-only iCalendar feed for Google, Apple &amp; Outlook Calendar.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="dashboard-section">
+    <h2>Quick Example: Idempotent Agent Sync</h2>
+    <pre class="code-block">curl -sS -X POST "@host/api/v1/sync/outcome" \
+  -H "Authorization: Bearer jhq_YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "attemptId": "muse-2026-11-30-northstar",
+    "sourceAgent": "Muse",
+    "outcome": "confirmed",
+    "company": "Northstar Cloud",
+    "roleTitle": "Senior .NET Engineer",
+    "dateApplied": "2026-11-30",
+    "confirmationReference": "Lever confirmation received"
+  }'</pre>
+</section>

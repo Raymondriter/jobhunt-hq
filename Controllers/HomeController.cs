@@ -152,6 +152,12 @@ public class HomeController : Controller
         return View();
     }
 
+    [HttpGet("/api/docs")]
+    public IActionResult ApiDocs()
+    {
+        return View();
+    }
+
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

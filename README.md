@@ -1,197 +1,82 @@
 # JobHunt HQ
 
-A job application tracker — and a hands-on Azure learning project. Track every
-application, never miss a follow-up.
+[![Build, Test & Deploy Web App](https://github.com/Raymondriter/jobhunt-hq/actions/workflows/main_app-jobtracker-riter.yml/badge.svg)](https://github.com/Raymondriter/jobhunt-hq/actions/workflows/main_app-jobtracker-riter.yml)
 
-JobHunt HQ is a multi-user web app for managing a job search as a pipeline:
-save postings, record applications, track each one through its stages, keep a
-next action with a due date, and see the whole search on one dashboard.
+**Track every application. Prepare with your own AI. Apply as yourself.**
 
-**Live:** https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net/
+JobHunt HQ is a production-hardened, multi-user ASP.NET Core (.NET 10 LTS) web application and bring-your-own-AI command center built from scratch on Azure's **\$0/month free tiers**.
 
-## The story
+- **Live App & 60-Second Walkthrough Video:** https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net/#live-demo
+- **REST API Docs & OpenAPI 3.0.3 Spec:** [`/api/docs`](https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net/api/docs) · [`/api/v1/openapi.json`](https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net/api/v1/openapi.json) · [`/llms.txt`](https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net/llms.txt)
 
-JobHunt HQ was built from scratch on Azure by a solo developer — partly as a
-hands-on way to learn cloud development with something real that he owns and
-can maintain, and partly as an exercise in starting a small product and brand
-from nothing. It is an independent personal project.
+---
 
-The idea came from the builder's own job search, where his AI assistant helps
-him find postings, check them against his criteria, and prepare applications
-— while he reviews and submits every one himself. JobHunt HQ packages the
-preparation half of that workflow for anyone: track the pipeline, check the
-fit, and export an **AI packet** your own AI assistant can work from.
+## Core Product Promise — The Never-Submit Rule
 
-One principle runs through the whole product: **JobHunt HQ never submits an
-application for you.** It prepares and visualizes; you and your AI do the
-rest, and you always press submit.
+JobHunt HQ **never** submits an application for you, **never** logs into job boards or employer ATS portals as you, and **never** invents experience. It captures, scores, analyzes, visualizes, and exports fact-locked preparation packets — you review and press submit yourself. Its `/api/v1` surface has **no submit endpoint, ever**.
 
-## Brand
+---
 
-Name, tagline, palette, typography, voice, and logo rules live in
-[brand.md](brand.md). The short version: *Track every application. Prepare
-with your own AI. Apply as yourself.*
+## Key Capabilities
 
-## Stack
+### 1. Pipeline, Fit Checking & Analytics (`/dashboard`, `/Applications`, `/Board`)
+- **Full Status Pipeline:** `Saved → Applied → Screening → Interview → Offer` plus closed states (`Rejected`, `Ghosted`, `Withdrawn`), interactive drag-and-drop Kanban board, search/status/fit/follow-up filters, and **bulk triage actions** on `/Applications`.
+- **Deterministic Fit Check (`FitCheckService`):** Transparent rule-based scoring (`Blocked`, `Poor fit`, `Possible`, `Strong fit`) checking skip companies, deal-breakers, pay floor, must-have keywords, and target roles with plain-language reasons.
+- **Instant Resume-vs-Posting Skill Match (`PrepAnalysisService`):** Pure C# boundary-aware overlap analysis comparing posting text against your uploaded resume PDF (`%` match, covered skills, missing keywords, and 1-click standing answer cards — **\$0 server cost**, no external LLM required).
+- **Conversion Funnel & 6-Week Pace (`PipelineAnalyticsService`):** Pure CSS conversion funnel (`Submitted → Any response → Screen/Interview → Offer`), 6-week application velocity chart, and factual insights — zero external CDN scripts.
 
-- **ASP.NET Core (.NET 10 LTS)** — MVC, Razor views, ASP.NET Core Identity, EF Core
-- **Azure App Service** — Linux, Free (F1) plan
-- **Azure SQL Database** — serverless, free offer
-- **Azure Blob Storage** — resume PDFs (M3)
-- **Azure Functions** — timer-triggered daily follow-up digest (M3)
-- **Azure Key Vault + managed identity** — secrets, no credentials in code (M3)
-- **Application Insights** — requests, exceptions, dashboard (M3)
-- **GitHub Actions** — build and deploy on merge to `main`
+### 2. Zero-Typing Onboarding & Ingestion (`/Profile`, `/Import`, `/Resumes`)
+- **Smart Browser Bookmarklet (`+ Save to JobHunt HQ`):** Drag-to-bookmarks capture with JSON-LD `JobPosting` extraction on LinkedIn, Greenhouse, Lever, Ashby, Workday, and Indeed — plus **1-click LinkedIn profile auto-import** (`linkedin.com/in/…`) directly inside the user's own browser.
+- **1-Click Profile Auto-Fill:** Populate `TargetRoles`, `MustHaves`, and `StandingAnswers` from an uploaded Resume PDF, a public **GitHub username**, or your own saved/applied jobs ("learn along the way").
+- **Paste Any Job Email & Inbound Webhook:** Deterministic ATS email parser (`EmailParserService`) supporting Workday, Lever, Ashby, Workable, Greenhouse, NEOGOV, and Microsoft Teams/Zoom invites — passively harvests echoed Workable Q&A answers into `StandingAnswers`, plus a signed `POST /api/v1/inbound/email` webhook with a reference [Cloudflare Email Worker](docs/cloudflare-email-worker.js) (`$0/mo`, avoiding Google CASA Gmail OAuth).
+- **Bulk URL Capture & Idempotent CSV Import:** Batch-fetch up to 15 posting URLs (SSRF-guarded) or re-import CSVs with zero duplicates.
 
-Everything lives in one Azure resource group (`rg-jobtracker-dev`, subscription
-"JobHunt HQ") with a $5/month budget alert as a cost guardrail, targeting $0/month
-on always-free tiers.
+### 3. Interview Command Center & Calendar Sync (`/Interviews`, `/Applications/Interview/{id}`)
+- **Multi-Round Tracking & Auto-Ranked STAR Story Bank:** Track rounds, interviewers, meeting links, prep notes, questions to ask, and debriefs; reusable STAR stories automatically rank by skill overlap with the current role.
+- **Live Call Cheat Sheet (`?live=true`):** Compact second-monitor & print-ready HUD with compensation anchors, elevator pitch, and STAR cues.
+- **1-Click Google Calendar & Subscribable `.ics` Feed:** Pre-filled Google Calendar links (`ctz` timezone mapping) on every round plus a revocable, read-only `/calendar/feed/{key}.ics` subscription with 30-minute `VALARM` reminders.
 
-## Architecture
+### 4. Bring-Your-Own-AI Packets & REST API v1 (`/api/v1`)
+- **Fact-Locked AI Packets (`packetVersion: 2`):** Self-contained Markdown & JSON Application and Interview packets with resume PDF text extraction (`UglyToad.PdfPig`), ATS guides, and strict anti-hallucination instructions.
+- **Personal Scoped `jhq_` Bearer Tokens:** Stored exclusively as SHA-256 hashes with least-privilege scopes (`profile:read/write`, `applications:read/write`, `postings:write`, `fitcheck:run`, `packets:generate`, `calendar:read`, `inbound:email`) and idempotent sync endpoints (`/api/v1/sync/outcome`, `/sync/batch`, `/sync/workspace`) for external agents like Muse.
 
-One deployable web app plus one small serverless piece:
+---
 
-| Piece | Role |
-|---|---|
-| App Service (F1) | Hosts the ASP.NET Core MVC app (UI + a few JSON endpoints). Sleeps when idle on the free tier. |
-| Azure SQL (serverless) | Application data via EF Core. Auto-pauses when idle and at the free monthly limit. |
-| Blob Storage | Resume PDFs in a private container; the app serves downloads itself — no public links. |
-| Functions (Consumption) | Daily 12:00 UTC timer (≈ morning US Eastern): find follow-ups due in the next 7 days and email each user a digest. |
-| Key Vault | SQL connection string and email key, read via managed identity. |
-| Application Insights | Telemetry with adaptive sampling and a daily ingestion cap. |
+## Security, Reliability & Quality Gates
 
-## Milestones
+- **Passwordless Cloud Auth:** Azure SQL (`Active Directory Managed Identity`), Azure Blob Storage (`DefaultAzureCredential`), and Key Vault references — zero stored SQL or storage keys in code.
+- **HTTP Hardening:** `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `X-Correlation-Id` tracing, `/healthz` (zero-DB liveness), `/readyz` (DB readiness), and branded `404`/`503` pages.
+- **SSRF Protection & Tenant Isolation:** `PostingFetchService` blocks loopback, RFC 1918, cloud metadata (`169.254.169.254`), non-HTTP schemes, and unsafe redirects; every database query is scoped to `UserId`; `UserDataPurgeService` guarantees orphan-free account deletion across all tables and blobs.
+- **WCAG 2.1 AA & Dark Mode:** Skip-to-content link, `:focus-visible` outlines, and system-aware Dark Mode toggle.
+- **Mandatory CI Quality Gate (`.github/workflows/main_app-jobtracker-riter.yml`):** Every push to `main` must pass:
+  1. `dotnet build JobHuntHQ.csproj --configuration Release` (0 warnings, 0 errors)
+  2. `dotnet test JobHuntHQ.Tests/JobHuntHQ.Tests.csproj --configuration Release` (**26 unit, SSRF, purge, IDOR, idempotency, and `WebApplicationFactory` integration tests**)
+  3. **Playwright E2E Chromium smoke test** (`tests/e2e/smoke.mjs`) asserting **0 console/page errors** across the full end-to-end user journey before publishing to Azure.
+- **Spec-Driven Development:** Living capability specifications live in [`openspec/specs/`](openspec/specs/) and validate cleanly with `openspec validate --all --strict`.
 
-- **M1 — Hello Azure** *(complete)*: Azure foundation is live — budget alert,
-  resource group, F1 plan, the app running at the URL above, and continuous
-  deployment from GitHub via Deployment Center.
-- **M2 — The real app** *(complete)*: ASP.NET Core Identity sign-in, EF Core
-  model against Azure SQL, full CRUD for applications with the status pipeline
-  (Saved → Applied → Screening → Interview → Offer, plus Rejected / Ghosted /
-  Withdrawn), next action + due date per application, resume-version tracking,
-  a per-user dashboard, and CSV import of tracker exports.
-  Live since Nov 20, 2026: the database is passwordless (Entra-only auth; the
-  app connects as its managed identity), the app applied its EF migrations at
-  startup, and 37 real applications were imported from the tracker CSV.
-- **M3 — Cloud-native pieces** *(in progress)*: resume PDF uploads to Blob
-  Storage tied to resume versions, the daily reminder Function emailing a
-  digest (Azure Communication Services Email), secrets moved to Key Vault
-  behind managed identity, and Application Insights telemetry. The code for
-  all of this is in the repo (see "M3 features" below); the Azure resources
-  are being wired up to it.
+---
 
-## M3 features
+## Architecture & \$0/Month Free-Tier Stack
 
-- **Resume files in Blob Storage** — each resume version can carry its PDF
-  (PDF only, 10 MB max) in a private `resumes` container. Files are uploaded,
-  replaced, downloaded, and removed from the Resumes page, and are only ever
-  served back through the app after an ownership check — there are no public
-  links. Blob names follow `{userId}/{resumeVersionId}/{guid}.pdf`.
-- **Daily digest Function** — `JobHuntHQ.Functions/` is a separate .NET 10
-  isolated-worker Function app: a timer trigger (12:00 UTC daily) finds
-  follow-ups due within 7 days, groups them per user, and emails each user
-  their digest via Azure Communication Services Email. See its own README.
-- **Application Insights** — the web app sends request/exception telemetry
-  via `AddApplicationInsightsTelemetry()`; the connection string comes from
-  the `APPLICATIONINSIGHTS_CONNECTION_STRING` app setting. The Function does
-  the same for the worker process.
-- **Key Vault for secrets** — the one secret-shaped value left (the ACS
-  email connection string) is delivered to the Function as a Key Vault
-  reference app setting, read via managed identity.
+| Component | Azure / Platform Service | Cost Guardrail |
+|---|---|---|
+| **Web App** | Azure App Service Linux (`F1` Free) | \$0/mo (hard-capped free tier) |
+| **Database** | Azure SQL Database Serverless (Free Offer) | \$0/mo (`AutoPause` on idle & free-allowance exhaustion + EF Core `EnableRetryOnFailure`) |
+| **Resume PDFs** | Azure Blob Storage (private `resumes` container) | 10 MB/file, 50 MB/user quota; local disk fallback in `Development` |
+| **Daily Digest** | Azure Functions Consumption (`JobHuntHQ.Functions`) | 12:00 UTC daily timer (~30 runs/mo vs. 1M free) |
+| **Secrets & Telemetry** | Azure Key Vault + Application Insights | Managed Identity auth; 0.05 GB/day Log Analytics cap |
+| **CI/CD & Testing** | GitHub Actions (public repo) | \$0/mo (unlimited standard Linux runners) |
 
-### The passwordless pattern
+---
 
-M3 keeps the rule M2 established — **no passwords, keys, or hard-coded
-secrets anywhere**:
+## Run Locally (macOS, Linux, Windows)
 
-- SQL: Entra-only database auth; both the web app and the Function connect
-  as their managed identities (`Authentication=Active Directory Managed
-  Identity` in the connection string; `AZURE_CLIENT_ID` selects the
-  user-assigned identity). There is no SQL password.
-- Blob Storage: the web app authenticates with `DefaultAzureCredential`
-  (its managed identity in Azure) — no storage account keys.
-- Email: the ACS connection string exists only as a Key Vault reference.
-- App Insights connection strings are identifiers, not secrets, and still
-  live only in app settings, never in code.
-
-## M2 features
-
-- **Accounts** — register / log in with ASP.NET Core Identity. Registration is
-  open; every user's data is strictly their own (all queries are scoped to the
-  signed-in user, and another user's record returns 404, never a leak).
-- **Applications** — full CRUD with a status filter, overdue / due-soon
-  highlighting on next-action due dates, and an optional link to the resume
-  version used.
-- **Resumes** — resume versions tracked by name + notes, each optionally
-  carrying its PDF file in Blob Storage (M3, below).
-- **Dashboard** — signed-in home page: counts per status, next actions due in
-  the next 7 days, and the 5 most recently updated applications.
-- **CSV import** — bulk-add applications from a tracker export (format below).
-  A [fictional demo CSV](seed/applications-seed.csv) contains four sample applications.
-
-## CSV import format
-
-The first row is a header row; column names match case-insensitively. Only
-**Company** and **Title** are required.
-
-| Column | Notes |
-|---|---|
-| Company | Required, max 200 chars. |
-| Title | Required (`RoleTitle` also accepted). |
-| Url | Posting link. |
-| Location | Free text. |
-| Status | One of Saved, Applied, Screening, Interview, Offer, Rejected, Ghosted, Withdrawn. Unrecognized values import as Saved with a warning. |
-| DateApplied | `yyyy-MM-dd` or `M/d/yyyy`. Also used as the saved date. |
-| NextAction | Free text. |
-| NextActionDue | `yyyy-MM-dd` or `M/d/yyyy`. |
-| SalaryMin / SalaryMax | Whole dollars (`$` and commas tolerated). |
-| ResumeName | Matched to your resume versions by name; unmatched names are ignored with a warning. |
-| Notes | Free text. |
-
-The import result page reports how many rows imported, which rows were
-skipped (line number + reason), and any warnings.
-
-## Run it locally
-
-Requires the .NET 10 SDK and a SQL Server the app can reach (LocalDB on
-Windows works out of the box).
+Requires the **.NET 10 SDK**. In `Development`, JobHunt HQ automatically uses a zero-setup local SQLite database (`App_Data/jobhunthq-dev.db`) and local resume storage (`App_Data/resumes`).
 
 ```bash
-dotnet restore
-dotnet run
-```
+# Run the web app locally
+dotnet run --project JobHuntHQ.csproj --launch-profile http
 
-The connection string is `ConnectionStrings:DefaultConnection` in
-`appsettings.json` — the committed value is a LocalDB placeholder for local
-dev. **In production the real Azure SQL connection string is set in the App
-Service configuration (app settings) and is never committed to this repo.**
-Pending migrations are applied automatically at startup.
-
-Then open the URL printed in the console (default profiles are in
-`Properties/launchSettings.json`). Register an account and you're in.
-
-## Deployment
-
-Deployed to Azure App Service from GitHub Actions. The workflow and the
-publish-profile secret are configured through the Azure portal's
-**Deployment Center** for the `app-jobtracker-riter` web app — they are managed
-there rather than hand-authored in this repo, so there is no `.github/workflows`
-folder to edit here. Merges to `main` deploy automatically once Deployment
-Center is connected.
-
-## Project layout
-
-```
-Controllers/   MVC controllers (Home, Applications, Resumes, Import)
-Data/          ApplicationDbContext + design-time factory for the EF tools
-Migrations/    EF Core migrations (InitialM2: Identity + app tables;
-               AddResumeFile: resume file columns)
-Models/        EF Core entities, the status enum, and view models
-Services/      Small helpers (the hand-written CSV parser, Blob resume storage)
-Views/         Razor views — Shared/_Layout plus one folder per controller
-seed/          Fictional demo CSV and import instructions
-wwwroot/       Static files (css/site.css)
-Program.cs     Startup: services, Identity/EF wiring, migrate-at-startup, pipeline
-JobHuntHQ.Functions/  Separate Function app (daily digest) — its own project
-               and deployment; see JobHuntHQ.Functions/README.md
+# Run the automated xUnit + WebApplicationFactory test suite
+dotnet test JobHuntHQ.Tests/JobHuntHQ.Tests.csproj --configuration Release
 ```

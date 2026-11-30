@@ -94,6 +94,12 @@ public class ApiAndSecurityIntegrationTests : IClassFixture<JobHuntWebFactory>
         var spec = await openapi.Content.ReadAsStringAsync();
         Assert.Contains("Never auto-submits", spec);
 
+        var apiDocs = await client.GetAsync("/api/docs");
+        Assert.Equal(HttpStatusCode.OK, apiDocs.StatusCode);
+        var docsHtml = await apiDocs.Content.ReadAsStringAsync();
+        Assert.Contains("Never-submit invariant", docsHtml);
+        Assert.Contains("/api/v1/sync/outcome", docsHtml);
+
         var notFound = await client.GetAsync("/nonexistent-route-xyz-404");
         Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
         var html404 = await notFound.Content.ReadAsStringAsync();
