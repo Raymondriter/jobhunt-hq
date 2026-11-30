@@ -418,6 +418,28 @@ public class ProfileController : Controller
         return Redirect(Url.Action(nameof(Index))! + "#calendar");
     }
 
+    // POST: Profile/CreateInboundEmailToken — mints a least-privilege inbound:email
+    // token for Cloudflare Email Routing auto-forwarding ($0/mo).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateInboundEmailToken()
+    {
+        var (rawToken, displayPrefix, sha256Hex) = ApiToken.Generate();
+        _context.ApiTokens.Add(new ApiToken
+        {
+            UserId = CurrentUserId,
+            Name = "Inbound email webhook",
+            TokenPrefix = displayPrefix,
+            TokenHash = sha256Hex,
+            Scopes = ApiToken.InboundEmailScope,
+            CreatedUtc = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+
+        TempData["NewInboundEmailKey"] = rawToken;
+        return Redirect(Url.Action(nameof(Index))! + "#email-forwarding");
+    }
+
     // POST: Profile/RevokeToken/5 — instant self-serve revocation.
     [HttpPost]
     [ValidateAntiForgeryToken]

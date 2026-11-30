@@ -1,0 +1,120 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const BASE = process.env.E2E_BASE_URL || 'http://127.0.0.1:5229';
+const CHROME_MAC = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const launchOpts = { headless: true, args: ['--no-sandbox', '--disable-gpu'] };
+if (!process.env.CI && fs.existsSync(CHROME_MAC)) {
+  launchOpts.executablePath = CHROME_MAC;
+}
+
+const STAMP = Date.now().toString(36);
+const EMAIL = `e2e.${STAMP}@example.com`;
+const PASS = 'SmokeTest2026!#';
+
+function assert(cond, msg) {
+  if (!cond) throw new Error(`E2E ASSERTION FAILED: ${msg}`);
+}
+
+async function main() {
+  const browser = await chromium.launch(launchOpts);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(25000);
+
+  const errors = [];
+  page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+  page.on('console', msg => {
+    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+  });
+
+  // 1. Public landing page, demo video, dark mode toggle, /healthz
+  await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  assert((await page.locator('video source[src*="jobhunt-hq-demo.mp4"]').count()) === 1, 'Landing page missing demo video');
+  await page.click('#theme-toggle');
+  const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  assert(theme === 'dark' || theme === 'light', `Theme toggle failed: ${theme}`);
+
+  // 2. Register new account
+  await page.goto(`${BASE}/Identity/Account/Register`, { waitUntil: 'networkidle' });
+  await page.fill('input[name="Input.Email"]', EMAIL);
+  await page.fill('input[name="Input.Password"]', PASS);
+  await page.fill('input[name="Input.ConfirmPassword"]', PASS);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle' }), page.click('main button[type="submit"]')]);
+  assert(page.url().includes('/dashboard'), `Expected /dashboard after register, got ${page.url()}`);
+
+  // 3. Generate tiny valid PDF and upload -> Auto-Fill Profile from Resume
+  const tmpPdf = path.join(os.tmpdir(), `e2e-resume-${STAMP}.pdf`);
+  const pdfPage = await browser.newPage();
+  await pdfPage.setContent('<html><body><h1>Alex E2E</h1><p>Senior .NET Engineer skilled in C#, ASP.NET Core, SQL Server, Azure, React, TypeScript, Remote.</p></body></html>');
+  await pdfPage.pdf({ path: tmpPdf, format: 'Letter' });
+  await pdfPage.close();
+
+  await page.goto(`${BASE}/Resumes/Create`, { waitUntil: 'networkidle' });
+  await page.fill('input[name="Name"]', 'E2E Resume');
+  await page.setInputFiles('input[type="file"]', tmpPdf);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle' }), page.click('main button[type="submit"]')]);
+  fs.unlinkSync(tmpPdf);
+
+  await page.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle' });
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle' }),
+    page.click('form[action*="AutoFillFromResume"] button[type="submit"]')
+  ]);
+  const profText = await page.locator('main').innerText();
+  assert(profText.includes('C#') && profText.includes('Azure'), 'Auto-fill from resume did not populate C# and Azure');
+
+  // 4. Bookmarklet pre-filled AddPosting -> Save -> Prepare instant skill match
+  const bmUrl = `${BASE}/Applications/AddPosting?url=${encodeURIComponent('https://example.com/jobs/1')}&company=${encodeURIComponent('Northstar E2E')}&title=${encodeURIComponent('Senior .NET Engineer')}&text=${encodeURIComponent('Build C#, ASP.NET Core, SQL Server, Azure, Docker systems.')}`;
+  await page.goto(bmUrl, { waitUntil: 'networkidle' });
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle' }),
+    page.click('button:has-text("Save, check fit & prepare")')
+  ]);
+  const prepText = await page.locator('main').innerText();
+  assert(prepText.includes('keyword overlap'), 'Prepare page missing instant keyword overlap');
+
+  // 5. Board move Saved -> Applied
+  await page.goto(`${BASE}/Board`, { waitUntil: 'networkidle' });
+  const sel = page.locator('.board-card:has-text("Northstar E2E") select').first();
+  await sel.selectOption('Applied');
+  await page.waitForTimeout(400);
+
+  // 6. Paste Teams interview email -> auto-promotes to Interview + Live Cheat Sheet
+  await page.goto(`${BASE}/Import`, { waitUntil: 'networkidle' });
+  await page.fill('#rawEmailText',
+    'From: Jordan <jordan@northstar.example>\n' +
+    'Subject: Your interview with Northstar E2E – Senior .NET Engineer\n\n' +
+    'We confirm your interview for the Senior .NET Engineer role at Northstar E2E.\n' +
+    'Date & time: Tue, Dec 1, 2026 at 10:00 AM EST\nDuration: 30m\nhttps://teams.microsoft.com/l/meetup-join/e2e-demo');
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle' }),
+    page.click('button:has-text("Detect & save to tracker")')
+  ]);
+  assert(page.url().includes('/Applications/Interview/'), `Expected /Applications/Interview/, got ${page.url()}`);
+
+  const sep = page.url().includes('?') ? '&' : '?';
+  await page.goto(`${page.url()}${sep}live=true`, { waitUntil: 'networkidle' });
+  assert((await page.locator('main').innerText()).includes('Northstar E2E'), 'Live cheat sheet missing company');
+
+  // 7. Purge account data cleanly via Profile self-serve DeleteAllMyData
+  await page.goto(`${BASE}/Profile`, { waitUntil: 'networkidle' });
+  const wipeSummary = page.locator('details:has(#confirm-wipe) > summary');
+  if (await wipeSummary.count() > 0) await wipeSummary.click();
+  await page.fill('#confirm-wipe', 'DELETE');
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle' }),
+    page.click('form[action*="DeleteAllMyData"] button[type="submit"]')
+  ]);
+
+  await browser.close();
+  assert(errors.length === 0, `Browser errors detected:\n${errors.join('\n')}`);
+  console.log('PLAYWRIGHT E2E SMOKE SUITE PASSED (0 console/page errors)!');
+}
+
+main().catch(err => {
+  console.error(err);
+  process.exit(1);
+});

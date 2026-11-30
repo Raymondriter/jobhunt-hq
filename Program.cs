@@ -194,6 +194,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Serve /favicon.ico cleanly via /favicon.svg so browsers never log a 404.
+app.MapGet("/favicon.ico", () => Results.Redirect("/favicon.svg", permanent: true));
+
 // Instant liveness probe — zero DB touch so Azure never wakes SQL Serverless unnecessarily.
 app.MapGet("/healthz", () => Results.Ok(new
 {

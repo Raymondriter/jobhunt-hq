@@ -233,4 +233,46 @@ public class ApiAndSecurityIntegrationTests : IClassFixture<JobHuntWebFactory>
         var j2 = await r2.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(j2.GetProperty("created").GetBoolean());
     }
+
+    [Fact]
+    public async Task ApiV1_InboundEmailWebhook_EnforcesScope_PromotesInterview_AndHarvestsAnswers()
+    {
+        var (_, generalToken) = await _factory.SeedUserWithTokenAsync("inbound.tester@example.com", "applications:write");
+        var (_, inboundToken) = await _factory.SeedUserWithTokenAsync("inbound.tester@example.com", ApiToken.InboundEmailScope);
+
+        var wrongClient = _factory.CreateClient();
+        wrongClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", generalToken);
+        var denied = await wrongClient.PostAsJsonAsync("/api/v1/inbound/email", new { subject = "Thanks for applying to Acme", body = "Received." });
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", inboundToken);
+
+        var workablePayload = new
+        {
+            from = "Workable <noreply@candidates.workablemail.com>",
+            subject = "Thanks for applying to Cobalt Systems",
+            body = "Your application for the Senior .NET Developer job was submitted successfully.\nSalary expectations: 140000\n[\"Yes\"] Are you legally authorized to work in the US?"
+        };
+        var r1 = await client.PostAsJsonAsync("/api/v1/inbound/email", workablePayload);
+        Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
+        var j1 = await r1.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(j1.GetProperty("created").GetBoolean());
+        Assert.True(j1.GetProperty("harvestedStandingAnswers").GetInt32() >= 2);
+        Assert.Equal("Applied", j1.GetProperty("application").GetProperty("status").GetString());
+
+        // Now forward a Teams interview invite for the same role -> promotes to Interview + schedules Round 1!
+        var interviewPayload = new
+        {
+            from = "Jordan Lee <jordan@cobalt.example>",
+            subject = "Your interview with Cobalt Systems – Senior .NET Developer",
+            body = "We confirm your interview for the Senior .NET Developer role at Cobalt Systems.\nDate & time: Tue, Dec 1, 2026 at 10:00 AM EST\nDuration: 30m\nhttps://teams.microsoft.com/l/meetup-join/cobalt-demo"
+        };
+        var r2 = await client.PostAsJsonAsync("/api/v1/inbound/email", interviewPayload);
+        Assert.Equal(HttpStatusCode.OK, r2.StatusCode);
+        var j2 = await r2.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(j2.GetProperty("created").GetBoolean());
+        Assert.Equal("Interview", j2.GetProperty("application").GetProperty("status").GetString());
+        Assert.Equal(1, j2.GetProperty("application").GetProperty("interviewRoundsCount").GetInt32());
+    }
 }

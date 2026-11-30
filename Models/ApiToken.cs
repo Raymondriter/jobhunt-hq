@@ -15,6 +15,7 @@ public class ApiToken
 {
     public const string Prefix = "jhq_";
     public const string CalendarScope = "calendar:read";
+    public const string InboundEmailScope = "inbound:email";
 
     public static readonly (string Scope, string Description)[] AllScopes =
     {
@@ -25,7 +26,8 @@ public class ApiToken
         ("postings:write", "Capture postings (paste or SSRF-guarded URL)"),
         ("fitcheck:run", "Run ad-hoc and saved fit checks"),
         ("packets:generate", "Generate Application & Interview AI packets"),
-        (CalendarScope, "Read-only calendar feed of interviews & follow-ups")
+        (CalendarScope, "Read-only calendar feed of interviews & follow-ups"),
+        (InboundEmailScope, "Inbound forwarded ATS email webhook (auto-update tracker)")
     };
 
     public int Id { get; set; }

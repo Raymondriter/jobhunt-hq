@@ -26,6 +26,7 @@ public class ApiV1Controller : ControllerBase
     private readonly InterviewPacketService _interviewPacket;
     private readonly PostingFetchService _postingFetch;
     private readonly IResumeStorageService _resumeStorage;
+    private readonly IConfiguration _config;
     private readonly ILogger<ApiV1Controller> _logger;
 
     private const long MaxResumeFileBytes = 10 * 1024 * 1024; // matches ResumesController
@@ -38,6 +39,7 @@ public class ApiV1Controller : ControllerBase
         InterviewPacketService interviewPacket,
         PostingFetchService postingFetch,
         IResumeStorageService resumeStorage,
+        IConfiguration config,
         ILogger<ApiV1Controller> logger)
     {
         _context = context;
@@ -46,6 +48,7 @@ public class ApiV1Controller : ControllerBase
         _interviewPacket = interviewPacket;
         _postingFetch = postingFetch;
         _resumeStorage = resumeStorage;
+        _config = config;
         _logger = logger;
     }
 
@@ -675,6 +678,120 @@ public class ApiV1Controller : ControllerBase
         };
 
         return Ok(export);
+    }
+
+    // ---------- Inbound Forwarded Email Webhook (Cloudflare Email Routing) ----------
+
+    [HttpPost("inbound/email")]
+    public async Task<IActionResult> ReceiveInboundEmail([FromBody] InboundEmailDto dto)
+    {
+        var configuredSecret = _config["InboundEmail:WebhookSecret"];
+        if (!string.IsNullOrWhiteSpace(configuredSecret))
+        {
+            var supplied = Request.Headers["X-JobHunt-Webhook-Secret"].ToString();
+            var expectedBytes = Encoding.UTF8.GetBytes(configuredSecret);
+            var suppliedBytes = Encoding.UTF8.GetBytes(supplied);
+            if (suppliedBytes.Length != expectedBytes.Length
+                || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(suppliedBytes, expectedBytes))
+            {
+                return ApiError(401, "unauthorized", "Invalid webhook secret.");
+            }
+        }
+
+        var (token, err) = await AuthorizeTokenAsync(ApiToken.InboundEmailScope, bucketCategory: "inbound", maxPer5Min: 60);
+        if (err is not null) return err;
+
+        var raw = new StringBuilder();
+        if (!string.IsNullOrWhiteSpace(dto.From)) raw.AppendLine($"From: {dto.From.Trim()}");
+        if (!string.IsNullOrWhiteSpace(dto.Subject)) raw.AppendLine($"Subject: {dto.Subject.Trim()}");
+        if (!string.IsNullOrWhiteSpace(dto.Body)) raw.AppendLine(dto.Body.Trim());
+        if (raw.Length == 0)
+        {
+            return ApiError(400, "bad_request", "Email subject or body is required.");
+        }
+
+        var parsed = EmailParserService.Parse(raw.ToString(), dto.CompanyOverride, dto.RoleOverride);
+        if (string.IsNullOrWhiteSpace(parsed.Company))
+        {
+            return ApiError(400, "bad_request", "Could not detect company name from forwarded email.");
+        }
+
+        var userId = token!.UserId;
+        var existingApps = await _context.JobApplications
+            .Include(a => a.InterviewRounds)
+            .Where(a => a.UserId == userId)
+            .ToListAsync();
+        var profile = await _context.SearchProfiles.FirstOrDefaultAsync(p => p.UserId == userId);
+
+        var syncDto = new SyncOutcomeDto
+        {
+            SourceAgent = "Inbound Email",
+            Status = parsed.DetectedStatus.ToString(),
+            Company = parsed.Company,
+            RoleTitle = parsed.RoleTitle,
+            DateApplied = parsed.DateApplied,
+            ConfirmationReference = parsed.ConfirmationReference,
+            Notes = parsed.SummaryNote,
+            NextAction = parsed.InterviewScheduledLocal.HasValue
+                ? $"Interview ({parsed.InterviewScheduledLocal.Value:MMM d, h:mm tt})"
+                : null,
+            NextActionDue = parsed.InterviewScheduledLocal.HasValue
+                ? DateOnly.FromDateTime(parsed.InterviewScheduledLocal.Value)
+                : null,
+            InterviewRounds = parsed.DetectedStatus == ApplicationStatus.Interview
+                && (parsed.InterviewScheduledLocal.HasValue || !string.IsNullOrWhiteSpace(parsed.MeetingUrl))
+                ? new List<InterviewRoundSyncDto>
+                {
+                    new()
+                    {
+                        RoundNumber = 1,
+                        RoundType = "Recruiter Screen",
+                        ScheduledLocal = parsed.InterviewScheduledLocal,
+                        TimeZoneLabel = parsed.TimeZoneLabel,
+                        DurationMinutes = parsed.InterviewDurationMinutes,
+                        MeetingUrl = parsed.MeetingUrl,
+                        Interviewers = parsed.Interviewer
+                    }
+                }
+                : null
+        };
+
+        var (outcome, errorMsg) = UpsertSingleOutcome(syncDto, userId, existingApps, profile);
+        if (errorMsg is not null)
+        {
+            return ApiError(400, "bad_request", errorMsg);
+        }
+
+        var harvestedCount = 0;
+        if (parsed.HarvestedStandingAnswers.Count > 0)
+        {
+            if (profile is null)
+            {
+                profile = new SearchProfile { UserId = userId, CreatedUtc = DateTime.UtcNow, UpdatedUtc = DateTime.UtcNow };
+                _context.SearchProfiles.Add(profile);
+            }
+            var existingStanding = profile.StandingAnswers ?? string.Empty;
+            var toAppend = parsed.HarvestedStandingAnswers
+                .Where(l => !existingStanding.Contains(l, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (toAppend.Count > 0)
+            {
+                profile.StandingAnswers = string.IsNullOrWhiteSpace(existingStanding)
+                    ? string.Join("\n", toAppend)
+                    : $"{existingStanding.TrimEnd()}\n{string.Join("\n", toAppend)}";
+                profile.UpdatedUtc = DateTime.UtcNow;
+                harvestedCount = toAppend.Count;
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        return Ok(new
+        {
+            created = outcome!.Value.Created,
+            updated = outcome.Value.Updated,
+            harvestedStandingAnswers = harvestedCount,
+            application = MapApplication(outcome.Value.Application)
+        });
     }
 
     // ---------- Muse & External Agent Centralization Sync (PRODUCT.md) ----------
@@ -1622,6 +1739,15 @@ public class ApiV1Controller : ControllerBase
         public ProfileUpsertDto? Profile { get; set; }
         public List<SyncOutcomeDto>? Items { get; set; }
         public List<StorySyncDto>? Stories { get; set; }
+    }
+
+    public sealed class InboundEmailDto
+    {
+        public string? From { get; set; }
+        public string? Subject { get; set; }
+        public string? Body { get; set; }
+        public string? CompanyOverride { get; set; }
+        public string? RoleOverride { get; set; }
     }
 
     private static object MapStory(StoryBankItem s) => new

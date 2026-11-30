@@ -29,6 +29,29 @@ jobs:
       - name: Run automated test suite (CI quality gate)
         run: dotnet test JobHuntHQ.Tests/JobHuntHQ.Tests.csproj --configuration Release --verbosity normal
 
+      - name: Run Playwright E2E browser smoke test
+        shell: bash
+        run: |
+          TMP_E2E=$(mktemp -d)
+          ASPNETCORE_ENVIRONMENT=Development \
+          ASPNETCORE_URLS=http://127.0.0.1:5229 \
+          ConnectionStrings__DefaultConnection="Data Source=${TMP_E2E}/e2e.db" \
+          BlobStorage__LocalFolder="${TMP_E2E}/resumes" \
+          dotnet bin/Release/net10.0/JobHuntHQ.dll > "${TMP_E2E}/app.log" 2>&1 &
+          APP_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5229/healthz >/dev/null; then break; fi
+            sleep 1
+          done
+          pushd tests/e2e
+          npm install --no-audit --no-fund
+          npx playwright install chromium
+          E2E_BASE_URL=http://127.0.0.1:5229 node smoke.mjs
+          TEST_EXIT=$?
+          popd
+          kill $APP_PID 2>/dev/null || true
+          exit $TEST_EXIT
+
       - name: dotnet publish
         run: dotnet publish JobHuntHQ.csproj -c Release -o ${{env.DOTNET_ROOT}}/myapp
 

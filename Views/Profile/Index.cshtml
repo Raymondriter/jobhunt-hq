@@ -207,6 +207,35 @@ else
     }
 </section>
 
+<section class="dashboard-section" id="email-forwarding">
+    <h2>Inbound email forwarding webhook (Cloudflare Email Routing)</h2>
+    @{
+        var newInboundKey = TempData["NewInboundEmailKey"] as string;
+        var hasInbound = apiTokens.Any(t => t.HasScope(ApiToken.InboundEmailScope));
+        var inboundHost = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    }
+    <p class="page-note">
+        Auto-sync ATS confirmations, rejections, and Teams/Zoom interview invites without Gmail OAuth. Generate a least-privilege <code>inbound:email</code> token for your Cloudflare Email Worker (see <code>docs/cloudflare-email-worker.js</code>), or paste emails manually anytime on <a asp-controller="Import" asp-action="Index">Import</a>.
+    </p>
+    @if (!string.IsNullOrWhiteSpace(newInboundKey))
+    {
+        <div class="flash-banner flash-success" role="status">
+            <strong>Your inbound email token is ready (shown once):</strong>
+            <div class="button-row" style="margin-top: 0.45rem;">
+                <code style="background: #fff; padding: 0.35rem 0.6rem; border-radius: 6px; border: 1px solid #b7e1c7; user-select: all;">@newInboundKey</code>
+                <button type="button" class="button button-small" id="copy-inbound-key" data-copy="@newInboundKey">Copy token</button>
+            </div>
+            <p class="file-meta" style="margin: 0.45rem 0 0;">POST forwarded emails to <code>@inboundHost/api/v1/inbound/email</code> with <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+        </div>
+    }
+    else
+    {
+        <form asp-action="CreateInboundEmailToken" method="post">
+            <button type="submit" class="button button-secondary">@(hasInbound ? "Create another inbound email token" : "Generate inbound email token")</button>
+        </form>
+    }
+</section>
+
 <section class="dashboard-section" id="api-tokens">
     <h2>Personal API tokens (Bring-Your-Own-AI)</h2>
     <p class="page-note">
@@ -383,6 +412,7 @@ $@"Use JobHunt HQ ({hostBase}) as the single source of truth for my job search u
         wireProfileCopy('copy-new-token');
         wireProfileCopy('copy-feed-url');
         wireProfileCopy('copy-bookmarklet');
+        wireProfileCopy('copy-inbound-key');
         wireProfileCopy('copy-muse-contract');
     </script>
 }
