@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Claims;
 using JobHuntHQ.Data;
 using JobHuntHQ.Models;
+using JobHuntHQ.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
