@@ -95,9 +95,20 @@ async function main() {
   ]);
   assert(page.url().includes('/Applications/Interview/'), `Expected /Applications/Interview/, got ${page.url()}`);
 
+  // Exercise new guided pitch timer, starter gap-bridge template, no-live-AI toggle, and flashcard drill
+  await page.click('#load-gap-template');
+  await page.check('input[name="noLiveAiPolicy"]');
+  await page.click('#drill-next');
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle' }),
+    page.click('button:has-text("Save pitch, gap bridges & policy")')
+  ]);
+
   const sep = page.url().includes('?') ? '&' : '?';
   await page.goto(`${page.url()}${sep}live=true`, { waitUntil: 'networkidle' });
-  assert((await page.locator('main').innerText()).includes('Northstar E2E'), 'Live cheat sheet missing company');
+  const liveText = await page.locator('main').innerText();
+  assert(liveText.includes('Northstar E2E'), 'Live cheat sheet missing company');
+  assert(liveText.includes('No-Live-AI Policy Reminder'), 'Live cheat sheet missing no-live-AI policy banner');
 
   // 7. Purge account data cleanly via Profile self-serve DeleteAllMyData
   await page.goto(`${BASE}/Profile`, { waitUntil: 'networkidle' });

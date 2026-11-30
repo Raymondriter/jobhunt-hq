@@ -233,6 +233,18 @@ public class InterviewPacketService
             sb.AppendLine();
             sb.AppendLine(app.CompanyResearch.Trim());
         }
+        if (!string.IsNullOrWhiteSpace(app.GapBridgesNotes))
+        {
+            sb.AppendLine();
+            sb.AppendLine("### Candidate's requirement-to-evidence & honest gap bridges");
+            sb.AppendLine();
+            sb.AppendLine(app.GapBridgesNotes.Trim());
+        }
+        if (app.NoLiveAiPolicy)
+        {
+            sb.AppendLine();
+            sb.AppendLine("> **Employer interview policy:** Strict no-live-AI rule — use this packet strictly for advance rehearsal before the call and close all AI tools prior to joining.");
+        }
         sb.AppendLine();
         sb.AppendLine("### Posting text (verbatim)");
         sb.AppendLine();
@@ -370,6 +382,8 @@ public class InterviewPacketService
                 remotePreference = profile?.RemotePreference,
                 elevatorPitch = app.ElevatorPitch,
                 companyResearch = app.CompanyResearch,
+                gapBridgesNotes = app.GapBridgesNotes,
+                noLiveAiPolicy = app.NoLiveAiPolicy,
                 postingText = app.PostingText
             },
             standingAnswers = profile?.StandingAnswers,

@@ -121,4 +121,29 @@ public class EmailAndCalendarTests
         Assert.Contains("Follow-up: Northstar Cloud", feed);
         Assert.DoesNotContain("ClosedCorp", feed);
     }
+
+    [Fact]
+    public void InterviewPrepGuide_BuildsFourBeatsGuardrailsAndTimedFlashcards()
+    {
+        var app = new JobApplication
+        {
+            Company = "Northstar Cloud",
+            RoleTitle = "Senior .NET Engineer",
+            NoLiveAiPolicy = true
+        };
+        var profile = new SearchProfile { PayFloor = 125000 };
+        var match = new ResumeMatchReport(true, true, new[] { "C#", "Azure" }, new[] { "Kubernetes" }, 67);
+        var stories = new List<StoryBankItem>
+        {
+            new() { Title = "Zero-Downtime API Cutover", Tags = "C#, Azure", Situation = "Peak load", Task = "Cutover", Action = "Blue/green", Result = "Zero downtime" }
+        };
+
+        var guide = InterviewPrepGuideService.BuildGuide(app, profile, match, stories, null);
+        Assert.Equal(4, guide.PitchBeats.Count);
+        Assert.Contains("$125,000", guide.CompensationScript);
+        Assert.Contains("Kubernetes", guide.StarterGapBridgesTemplate);
+        Assert.Contains(guide.Flashcards, c => c.Category == "60-Second Spoken Pitch" && c.TargetSeconds == 60);
+        Assert.Contains(guide.Flashcards, c => c.Category == "Honest Gap Bridge" && c.Prompt.Contains("Kubernetes"));
+        Assert.Contains(guide.Flashcards, c => c.Category == "STAR Story (90s)" && c.TargetSeconds == 90);
+    }
 }

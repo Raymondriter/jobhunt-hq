@@ -68,6 +68,13 @@
         }
     </div>
 
+    @if (app.NoLiveAiPolicy)
+    {
+        <div class="flash-banner" role="alert" style="background:#fef2f2; border-color:#fecaca; border-left-color:#dc2626; margin-bottom:1rem;">
+            <strong>No-Live-AI Policy Reminder:</strong> Close all AI chatbots and assistant windows before joining this call. Speak purely from your own experience and static notes.
+        </div>
+    }
+
     <div class="cheatsheet-grid">
         <div class="cheatsheet-col">
             <section class="prepare-card">
@@ -86,6 +93,15 @@
                     <h3 style="margin: 0.9rem 0 0.35rem; font-size: 0.98rem;">Company &amp; team notes</h3>
                     <p class="notes-block" style="margin:0; font-size: 0.92rem;">@app.CompanyResearch</p>
                 }
+
+                @if (!string.IsNullOrWhiteSpace(app.GapBridgesNotes))
+                {
+                    <h3 style="margin: 0.9rem 0 0.35rem; font-size: 0.98rem;">Evidence &amp; honest gap bridges</h3>
+                    <p class="notes-block" style="margin:0; font-size: 0.92rem;">@app.GapBridgesNotes</p>
+                }
+
+                <h3 style="margin: 0.9rem 0 0.35rem; font-size: 0.98rem;">Compensation guardrail</h3>
+                <p class="file-meta" style="margin:0;">@Model.PrepGuide.CompensationScript</p>
             </section>
 
             <section class="prepare-card" style="margin-top: 1rem;">
@@ -421,10 +437,28 @@ else
     </section>
 
     <section class="dashboard-section prepare-workspace-box">
-        <h2>2. Your 60-second pitch, company research &amp; resume context</h2>
+        <h2>2. Guided 60-second pitch, gap bridges &amp; call-day guardrails</h2>
         <p class="page-note">
             Everything saved here flows into both your <strong>Live Call Cheat Sheet</strong> and your <strong>Interview AI Packet</strong> below.
         </p>
+
+        <div class="prepare-card" style="margin-bottom: 1rem;">
+            <div class="section-heading">
+                <h3 style="margin:0; font-size:0.98rem;">4-beat 60-second pitch structure</h3>
+                <div class="button-row" style="gap: 0.4rem;">
+                    <strong id="pitch-timer-display" style="font-variant-numeric: tabular-nums; min-width: 3.4rem; text-align:center;">01:00</strong>
+                    <button type="button" class="button button-secondary button-small" id="pitch-timer-start">Start 60s</button>
+                    <button type="button" class="button button-secondary button-small" id="pitch-timer-reset">Reset</button>
+                </div>
+            </div>
+            <ol style="margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.92rem;">
+                @foreach (var beat in Model.PrepGuide.PitchBeats)
+                {
+                    <li><strong>@beat.Title:</strong> @beat.Guidance</li>
+                }
+            </ol>
+        </div>
+
         <form asp-action="SaveInterviewOverview" asp-route-id="@app.Id" method="post" class="workspace-form">
             <div class="form-grid">
                 <div class="form-row">
@@ -446,18 +480,144 @@ else
             <div class="form-grid">
                 <div class="form-row">
                     <label for="int-pitch">60-second "Tell me about yourself &amp; why @app.Company" pitch</label>
-                    <textarea id="int-pitch" name="elevatorPitch" rows="4" placeholder="Bullet your spoken arc: current focus → relevant C#/Azure systems you've built → why this team's mission/stack fits what you want next…">@app.ElevatorPitch</textarea>
+                    <textarea id="int-pitch" name="elevatorPitch" rows="5" placeholder="Bullet your spoken arc: current base → core technical ownership → standout proof → why this team…">@app.ElevatorPitch</textarea>
                 </div>
                 <div class="form-row">
                     <label for="int-research">Company, product &amp; team research</label>
-                    <textarea id="int-research" name="companyResearch" rows="4" placeholder="Key product lines, customers, engineering blog notes, recent launches, or interviewer background…">@app.CompanyResearch</textarea>
+                    <textarea id="int-research" name="companyResearch" rows="5" placeholder="Key product lines, customers, engineering direction, or interviewer background…">@app.CompanyResearch</textarea>
                 </div>
             </div>
+            <div class="form-row">
+                <div class="section-heading">
+                    <label for="int-gaps">Requirement-to-evidence &amp; honest gap bridges</label>
+                    <button type="button" class="button button-secondary button-small" id="load-gap-template" data-template="@Model.PrepGuide.StarterGapBridgesTemplate">Load starter map from skills</button>
+                </div>
+                <textarea id="int-gaps" name="gapBridgesNotes" rows="5" placeholder="Map matched skills to real production proof, and write honest transferable-experience bridges for any unlisted requirements…">@app.GapBridgesNotes</textarea>
+            </div>
+            <div class="prepare-card" style="margin-bottom: 0.9rem;">
+                <p style="margin:0 0 0.45rem;"><strong>Compensation guardrail:</strong> @Model.PrepGuide.CompensationScript</p>
+                <label class="board-toggle-label">
+                    <input type="checkbox" name="noLiveAiPolicy" value="true" checked="@app.NoLiveAiPolicy" />
+                    <strong>Strict no-live-AI policy:</strong> remind me on the Live Cheat Sheet to close all AI assistants before joining this call
+                </label>
+            </div>
             <div class="button-row">
-                <button type="submit" class="button">Save pitch &amp; research</button>
+                <button type="submit" class="button">Save pitch, gap bridges &amp; policy</button>
             </div>
         </form>
     </section>
+
+    <section class="dashboard-section prepare-card" id="rehearsal-drill">
+        <div class="section-heading">
+            <h2 style="margin:0;">Self-guided timed flashcard rehearsal (no AI needed)</h2>
+            <span class="file-meta" id="drill-counter">Card 1 of @Model.PrepGuide.Flashcards.Count</span>
+        </div>
+        <p class="page-note">Practice answering out loud against the clock before your call — cycles through your 60s pitch, honest gap bridges, top-ranked STAR stories (90s), and closing questions.</p>
+        <div id="drill-card-box" style="padding: 1rem; border: 1px solid #cbd5e1; border-radius: 10px; margin-top: 0.5rem;">
+            <div class="section-heading">
+                <span class="keyword-chip keyword-chip-good" id="drill-category">@Model.PrepGuide.Flashcards.FirstOrDefault()?.Category</span>
+                <div class="button-row" style="gap: 0.4rem;">
+                    <strong id="drill-timer" style="font-variant-numeric: tabular-nums; min-width: 3.4rem; text-align:center;">01:00</strong>
+                    <button type="button" class="button button-small" id="drill-timer-start">Start timer</button>
+                    <button type="button" class="button button-secondary button-small" id="drill-timer-reset">Reset</button>
+                </div>
+            </div>
+            <p id="drill-prompt" style="font-size: 1.05rem; font-weight: 600; margin: 0.65rem 0;">@Model.PrepGuide.Flashcards.FirstOrDefault()?.Prompt</p>
+            <details id="drill-cue-details">
+                <summary><strong>Reveal speaking cue / notes</strong></summary>
+                <pre class="code-block notes-block" id="drill-cue" style="margin-top: 0.5rem;">@Model.PrepGuide.Flashcards.FirstOrDefault()?.Cue</pre>
+            </details>
+            <div class="button-row" style="margin-top: 0.85rem;">
+                <button type="button" class="button button-secondary button-small" id="drill-prev">&larr; Previous</button>
+                <button type="button" class="button button-secondary button-small" id="drill-next">Next card &rarr;</button>
+            </div>
+        </div>
+    </section>
+    <script id="drill-cards-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PrepGuide.Flashcards))</script>
+    <script>
+        (function () {
+            function fmt(sec) {
+                var m = Math.floor(sec / 60), s = sec % 60;
+                return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+            }
+            // 60-second pitch timer
+            var pSec = 60, pHandle = null;
+            var pDisp = document.getElementById('pitch-timer-display');
+            var pStart = document.getElementById('pitch-timer-start');
+            var pReset = document.getElementById('pitch-timer-reset');
+            if (pStart && pDisp) {
+                pStart.addEventListener('click', function () {
+                    if (pHandle) { clearInterval(pHandle); pHandle = null; pStart.textContent = 'Resume'; return; }
+                    pStart.textContent = 'Pause';
+                    pHandle = setInterval(function () {
+                        if (pSec > 0) { pSec--; pDisp.textContent = fmt(pSec); }
+                        else { clearInterval(pHandle); pHandle = null; pStart.textContent = 'Done'; }
+                    }, 1000);
+                });
+                pReset?.addEventListener('click', function () {
+                    if (pHandle) { clearInterval(pHandle); pHandle = null; }
+                    pSec = 60; pDisp.textContent = fmt(pSec); pStart.textContent = 'Start 60s';
+                });
+            }
+            // Load starter gap-bridge template button
+            var gapBtn = document.getElementById('load-gap-template');
+            var gapBox = document.getElementById('int-gaps');
+            if (gapBtn && gapBox) {
+                gapBtn.addEventListener('click', function () {
+                    if (!gapBox.value.trim()) { gapBox.value = gapBtn.dataset.template || ''; }
+                    else { gapBox.value = gapBox.value.trimEnd() + '\n\n' + (gapBtn.dataset.template || ''); }
+                    gapBox.focus();
+                });
+            }
+            // Self-guided timed flashcard drill
+            var dataEl = document.getElementById('drill-cards-data');
+            if (!dataEl) return;
+            var cards = JSON.parse(dataEl.textContent || '[]');
+            if (!cards.length) return;
+            var idx = 0, dSec = cards[0].TargetSeconds || 60, dHandle = null;
+            var elCat = document.getElementById('drill-category');
+            var elPrompt = document.getElementById('drill-prompt');
+            var elCue = document.getElementById('drill-cue');
+            var elCount = document.getElementById('drill-counter');
+            var elTimer = document.getElementById('drill-timer');
+            var elStart = document.getElementById('drill-timer-start');
+            var elReset = document.getElementById('drill-timer-reset');
+            var elDetails = document.getElementById('drill-cue-details');
+            function stopDrillTimer() { if (dHandle) { clearInterval(dHandle); dHandle = null; } }
+            function renderCard() {
+                stopDrillTimer();
+                var c = cards[idx];
+                elCat.textContent = c.Category;
+                elPrompt.textContent = c.Prompt;
+                elCue.textContent = c.Cue;
+                elCount.textContent = 'Card ' + (idx + 1) + ' of ' + cards.length;
+                dSec = c.TargetSeconds || 60;
+                elTimer.textContent = fmt(dSec);
+                elStart.textContent = 'Start timer';
+                if (elDetails) elDetails.open = false;
+            }
+            elStart.addEventListener('click', function () {
+                if (dHandle) { stopDrillTimer(); elStart.textContent = 'Resume'; return; }
+                elStart.textContent = 'Pause';
+                dHandle = setInterval(function () {
+                    if (dSec > 0) { dSec--; elTimer.textContent = fmt(dSec); }
+                    else { stopDrillTimer(); elStart.textContent = 'Time!'; }
+                }, 1000);
+            });
+            elReset.addEventListener('click', function () {
+                stopDrillTimer();
+                dSec = cards[idx].TargetSeconds || 60;
+                elTimer.textContent = fmt(dSec);
+                elStart.textContent = 'Start timer';
+            });
+            document.getElementById('drill-prev')?.addEventListener('click', function () {
+                idx = (idx - 1 + cards.length) % cards.length; renderCard();
+            });
+            document.getElementById('drill-next')?.addEventListener('click', function () {
+                idx = (idx + 1) % cards.length; renderCard();
+            });
+        })();
+    </script>
 
     <section class="dashboard-section">
         <div class="section-heading">

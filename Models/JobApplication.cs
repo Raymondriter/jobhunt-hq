@@ -122,6 +122,15 @@ public class JobApplication
     [Display(Name = "Company & team research")]
     public string? CompanyResearch { get; set; }
 
+    /// <summary>Requirement-to-evidence notes and honest transferable-experience gap bridges.</summary>
+    [StringLength(4000)]
+    [Display(Name = "Requirement-to-evidence & honest gap bridges")]
+    public string? GapBridgesNotes { get; set; }
+
+    /// <summary>When true, reminds the candidate to close all AI assistants before joining live calls.</summary>
+    [Display(Name = "Employer has a strict no-live-AI interview policy")]
+    public bool NoLiveAiPolicy { get; set; }
+
     public List<InterviewRound> InterviewRounds { get; set; } = new();
 
     public DateTime CreatedUtc { get; set; }

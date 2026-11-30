@@ -393,6 +393,8 @@ public class ApiV1Controller : ControllerBase
         if (dto.BlockingQuestion is not null) app.BlockingQuestion = Truncate(dto.BlockingQuestion, 1000);
         if (dto.ElevatorPitch is not null) app.ElevatorPitch = Truncate(dto.ElevatorPitch, 2000);
         if (dto.CompanyResearch is not null) app.CompanyResearch = Truncate(dto.CompanyResearch, 4000);
+        if (dto.GapBridgesNotes is not null) app.GapBridgesNotes = Truncate(dto.GapBridgesNotes, 4000);
+        if (dto.NoLiveAiPolicy.HasValue) app.NoLiveAiPolicy = dto.NoLiveAiPolicy.Value;
 
         await RunAndApplyFitAsync(app, token!.UserId);
         app.UpdatedUtc = DateTime.UtcNow;
@@ -1675,6 +1677,8 @@ public class ApiV1Controller : ControllerBase
         public string? BlockingQuestion { get; set; }
         public string? ElevatorPitch { get; set; }
         public string? CompanyResearch { get; set; }
+        public string? GapBridgesNotes { get; set; }
+        public bool? NoLiveAiPolicy { get; set; }
     }
 
     public sealed class MoveRequestDto

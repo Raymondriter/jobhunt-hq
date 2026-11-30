@@ -42,6 +42,9 @@ public class InterviewWorkspaceViewModel
     /// <summary>Instant deterministic Resume-vs-Posting skill match (no external AI required).</summary>
     public Services.ResumeMatchReport? ResumeMatch { get; set; }
 
+    /// <summary>Guided 4-beat pitch, compensation guardrails, starter gap-bridge map, and timed flashcards.</summary>
+    public Services.InterviewPrepGuide PrepGuide { get; set; } = new();
+
     /// <summary>Self-contained Interview Prep AI Packet as Markdown.</summary>
     public string InterviewPacketMarkdown { get; set; } = string.Empty;
 

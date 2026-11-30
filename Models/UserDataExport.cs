@@ -84,6 +84,8 @@ public sealed class ApplicationExport
     public string? SourceAgent { get; init; }
     public string? ElevatorPitch { get; init; }
     public string? CompanyResearch { get; init; }
+    public string? GapBridgesNotes { get; init; }
+    public bool NoLiveAiPolicy { get; init; }
     public List<InterviewRoundExport> InterviewRounds { get; init; } = new();
     public DateTime CreatedUtc { get; init; }
     public DateTime UpdatedUtc { get; init; }
@@ -116,6 +118,8 @@ public sealed class ApplicationExport
         SourceAgent = application.SourceAgent,
         ElevatorPitch = application.ElevatorPitch,
         CompanyResearch = application.CompanyResearch,
+        GapBridgesNotes = application.GapBridgesNotes,
+        NoLiveAiPolicy = application.NoLiveAiPolicy,
         InterviewRounds = application.InterviewRounds
             .OrderBy(r => r.RoundNumber)
             .ThenBy(r => r.Id)

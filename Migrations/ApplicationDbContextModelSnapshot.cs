@@ -193,6 +193,10 @@ namespace JobHuntHQ.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("GapBridgesNotes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<string>("Location")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -203,6 +207,9 @@ namespace JobHuntHQ.Migrations
 
                     b.Property<DateOnly?>("NextActionDue")
                         .HasColumnType("date");
+
+                    b.Property<bool>("NoLiveAiPolicy")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(4000)

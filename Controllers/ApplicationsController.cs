@@ -749,7 +749,9 @@ public class ApplicationsController : Controller
         ApplicationStatus status,
         int? resumeVersionId,
         string? elevatorPitch,
-        string? companyResearch)
+        string? companyResearch,
+        string? gapBridgesNotes = null,
+        bool noLiveAiPolicy = false)
     {
         var application = await FindMineAsync(id);
         if (application == null)
@@ -776,10 +778,12 @@ public class ApplicationsController : Controller
         application.ResumeVersionId = resumeVersionId;
         application.ElevatorPitch = TruncateText(elevatorPitch, 2000);
         application.CompanyResearch = TruncateText(companyResearch, 4000);
+        application.GapBridgesNotes = TruncateText(gapBridgesNotes, 4000);
+        application.NoLiveAiPolicy = noLiveAiPolicy;
         application.UpdatedUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
-        TempData["StatusMessage"] = "Interview pitch, research, and packet context saved.";
+        TempData["StatusMessage"] = "Interview pitch, gap bridges, policy, and packet context saved.";
         return RedirectToAction(nameof(Interview), new { id });
     }
 
@@ -1041,6 +1045,10 @@ public class ApplicationsController : Controller
             : null;
         var nextRoundNum = rounds.Count == 0 ? 1 : rounds.Max(r => r.RoundNumber) + 1;
 
+        var rankedStories = PrepAnalysisService.RankStories(packet.Stories, packet.MatchedStoryIds, application);
+        var resumeMatch = PrepAnalysisService.AnalyzeResumeMatch(application, packet.Profile, packet.ResumeText.Text);
+        var prepGuide = InterviewPrepGuideService.BuildGuide(application, packet.Profile, resumeMatch, rankedStories, packet.FocusRound);
+
         return new InterviewWorkspaceViewModel
         {
             Application = application,
@@ -1052,10 +1060,11 @@ public class ApplicationsController : Controller
             FocusRound = packet.FocusRound,
             EditingRound = editingRound,
             NextRoundNumber = nextRoundNum,
-            AllStories = PrepAnalysisService.RankStories(packet.Stories, packet.MatchedStoryIds, application),
+            AllStories = rankedStories,
             MatchedStoryIds = packet.MatchedStoryIds,
             MustHaveChecks = _fitCheck.CheckMustHaves(packet.Profile, application.PostingText),
-            ResumeMatch = PrepAnalysisService.AnalyzeResumeMatch(application, packet.Profile, packet.ResumeText.Text),
+            ResumeMatch = resumeMatch,
+            PrepGuide = prepGuide,
             InterviewPacketMarkdown = _interviewPacket.BuildMarkdown(packet),
             ReadyPrompts = packet.ReadyPrompts,
             AiShortPrompt = shortPrompt,
