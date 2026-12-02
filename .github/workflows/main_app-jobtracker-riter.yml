@@ -40,14 +40,19 @@ jobs:
           BlobStorage__LocalRecordingsFolder="${TMP_E2E}/recordings" \
           dotnet bin/Release/net10.0/JobHuntHQ.dll > "${TMP_E2E}/app.log" 2>&1 &
           APP_PID=$!
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:5229/healthz >/dev/null; then break; fi
+          # Local Kestrel usually answers quickly; smoke.mjs also polls /healthz+/readyz
+          # with E2E_COLD_START_TIMEOUT_MS (default 120s) for Azure F1 cold starts.
+          for i in $(seq 1 120); do
+            if curl -sf --max-time 5 http://127.0.0.1:5229/healthz >/dev/null; then break; fi
             sleep 1
           done
           pushd tests/e2e
           npm install --no-audit --no-fund
           npx playwright install chromium
-          E2E_BASE_URL=http://127.0.0.1:5229 node smoke.mjs
+          E2E_BASE_URL=http://127.0.0.1:5229 \
+          E2E_COLD_START_TIMEOUT_MS=120000 \
+          E2E_PAGE_TIMEOUT_MS=25000 \
+          node smoke.mjs
           TEST_EXIT=$?
           popd
           kill $APP_PID 2>/dev/null || true
