@@ -20,6 +20,8 @@ public class ApplicationDbContext : IdentityDbContext
 
     public DbSet<InterviewRound> InterviewRounds => Set<InterviewRound>();
 
+    public DbSet<InterviewRecording> InterviewRecordings => Set<InterviewRecording>();
+
     public DbSet<StoryBankItem> StoryBankItems => Set<StoryBankItem>();
 
     public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
@@ -78,6 +80,26 @@ public class ApplicationDbContext : IdentityDbContext
             entity.HasOne(r => r.JobApplication)
                 .WithMany(a => a.InterviewRounds)
                 .HasForeignKey(r => r.JobApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InterviewRecording>(entity =>
+        {
+            entity.HasIndex(r => r.UserId);
+            entity.HasIndex(r => new { r.JobApplicationId, r.InterviewRoundId });
+
+            // JobApplication uses NoAction to avoid SQL Server's "multiple cascade paths"
+            // error (App → Recording and App → Round → Recording). Round cascade still
+            // removes recording rows when an application (or round) is deleted; controllers
+            // and UserDataPurgeService delete the blobs first.
+            entity.HasOne(r => r.JobApplication)
+                .WithMany(a => a.InterviewRecordings)
+                .HasForeignKey(r => r.JobApplicationId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(r => r.InterviewRound)
+                .WithMany(round => round.Recordings)
+                .HasForeignKey(r => r.InterviewRoundId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

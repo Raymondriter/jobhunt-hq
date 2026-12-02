@@ -73,6 +73,64 @@ namespace JobHuntHQ.Migrations
                     b.ToTable("ApiTokens");
                 });
 
+            modelBuilder.Entity("JobHuntHQ.Models.InterviewRecording", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BlobName")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<DateTime>("ConsentAcceptedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ConsentTextVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<int>("InterviewRoundId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("JobApplicationId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InterviewRoundId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("JobApplicationId", "InterviewRoundId");
+
+                    b.ToTable("InterviewRecordings");
+                });
+
             modelBuilder.Entity("JobHuntHQ.Models.InterviewRound", b =>
                 {
                     b.Property<int>("Id")
@@ -621,6 +679,25 @@ namespace JobHuntHQ.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("JobHuntHQ.Models.InterviewRecording", b =>
+                {
+                    b.HasOne("JobHuntHQ.Models.InterviewRound", "InterviewRound")
+                        .WithMany("Recordings")
+                        .HasForeignKey("InterviewRoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobHuntHQ.Models.JobApplication", "JobApplication")
+                        .WithMany("InterviewRecordings")
+                        .HasForeignKey("JobApplicationId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("InterviewRound");
+
+                    b.Navigation("JobApplication");
+                });
+
             modelBuilder.Entity("JobHuntHQ.Models.InterviewRound", b =>
                 {
                     b.HasOne("JobHuntHQ.Models.JobApplication", "JobApplication")
@@ -693,8 +770,15 @@ namespace JobHuntHQ.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("JobHuntHQ.Models.InterviewRound", b =>
+                {
+                    b.Navigation("Recordings");
+                });
+
             modelBuilder.Entity("JobHuntHQ.Models.JobApplication", b =>
                 {
+                    b.Navigation("InterviewRecordings");
+
                     b.Navigation("InterviewRounds");
                 });
 #pragma warning restore 612, 618

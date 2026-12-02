@@ -65,6 +65,9 @@ public class InterviewRound
 
     public DateTime UpdatedUtc { get; set; }
 
+    /// <summary>Interview Vault recordings attached to this round (M6).</summary>
+    public List<InterviewRecording> Recordings { get; set; } = new();
+
     public static readonly string[] CommonRoundTypes =
     {
         "Recruiter Screen",
