@@ -40,10 +40,19 @@ jobs:
           BlobStorage__LocalRecordingsFolder="${TMP_E2E}/recordings" \
           dotnet bin/Release/net10.0/JobHuntHQ.dll > "${TMP_E2E}/app.log" 2>&1 &
           APP_PID=$!
+          # Local Kestrel should be up quickly; smoke.mjs also waits on /healthz
+          # (default 120s cold-start budget for Azure F1 when pointed at a remote URL).
+          READY=0
           for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:5229/healthz >/dev/null; then break; fi
+            if curl -sf http://127.0.0.1:5229/healthz >/dev/null; then READY=1; break; fi
             sleep 1
           done
+          if [ "$READY" -ne 1 ]; then
+            echo "E2E ASSERTION FAILED: local app /healthz not ready within 30s (see ${TMP_E2E}/app.log)"
+            tail -n 80 "${TMP_E2E}/app.log" || true
+            kill $APP_PID 2>/dev/null || true
+            exit 1
+          fi
           pushd tests/e2e
           npm install --no-audit --no-fund
           npx playwright install chromium

@@ -1,9 +1,13 @@
-import { chromium } from 'playwright';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 const BASE = process.env.E2E_BASE_URL || 'http://127.0.0.1:5229';
+// Azure App Service F1 cold starts can take ~1–2 minutes on the first hit.
+const _coldStartRaw = Number(process.env.E2E_HEALTHZ_COLD_START_MS || 120_000);
+const _warmTimeoutRaw = Number(process.env.E2E_HEALTHZ_TIMEOUT_MS || 10_000);
+const HEALTHZ_COLD_START_MS = Number.isFinite(_coldStartRaw) && _coldStartRaw > 0 ? _coldStartRaw : 120_000;
+const HEALTHZ_TIMEOUT_MS = Number.isFinite(_warmTimeoutRaw) && _warmTimeoutRaw > 0 ? _warmTimeoutRaw : 10_000;
 const CHROME_MAC = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const launchOpts = { headless: true, args: ['--no-sandbox', '--disable-gpu'] };
 if (!process.env.CI && fs.existsSync(CHROME_MAC)) {
@@ -18,7 +22,97 @@ function assert(cond, msg) {
   if (!cond) throw new Error(`E2E ASSERTION FAILED: ${msg}`);
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function fetchHealthz(timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${BASE}/healthz`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    });
+    const body = await res.text();
+    return { ok: res.ok, status: res.status, body };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * First /healthz probe: tolerate Azure F1 cold starts up to HEALTHZ_COLD_START_MS
+ * (default 120s) via a long first-attempt timeout plus retries with backoff.
+ * Subsequent /healthz checks use HEALTHZ_TIMEOUT_MS (default 10s).
+ */
+async function waitForHealthzColdStart() {
+  const budgetMs = HEALTHZ_COLD_START_MS;
+  const warmTimeoutMs = HEALTHZ_TIMEOUT_MS;
+  const deadline = Date.now() + budgetMs;
+  let attempt = 0;
+  let lastError = 'no attempts made';
+
+  console.log(
+    `Waiting for ${BASE}/healthz (cold-start budget ${budgetMs}ms; later checks ${warmTimeoutMs}ms)…`
+  );
+
+  while (Date.now() < deadline) {
+    attempt += 1;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+
+    // First hit may hang for the whole cold-start window on Azure F1.
+    // Later attempts use the normal warm timeout, capped by remaining budget.
+    const timeoutMs = attempt === 1
+      ? Math.min(budgetMs, remaining)
+      : Math.min(warmTimeoutMs, remaining);
+
+    try {
+      const result = await fetchHealthz(timeoutMs);
+      if (result.ok) {
+        console.log(`/healthz ready after ${attempt} attempt(s) (${Date.now() - (deadline - budgetMs)}ms).`);
+        return;
+      }
+      lastError = `HTTP ${result.status}: ${result.body.slice(0, 200)}`;
+    } catch (err) {
+      const reason = err?.name === 'AbortError'
+        ? `timed out after ${timeoutMs}ms`
+        : (err?.message || String(err));
+      lastError = reason;
+    }
+
+    const backoff = Math.min(1000 * 2 ** Math.min(attempt - 1, 3), 5000);
+    const delay = Math.min(backoff, deadline - Date.now());
+    if (delay > 0) await sleep(delay);
+  }
+
+  throw new Error(
+    `E2E ASSERTION FAILED: /healthz did not become ready within ${budgetMs}ms ` +
+    `(Azure F1 cold-start budget; override with E2E_HEALTHZ_COLD_START_MS). ` +
+    `Last error after ${attempt} attempt(s): ${lastError}`
+  );
+}
+
+async function assertHealthzWarm() {
+  try {
+    const result = await fetchHealthz(HEALTHZ_TIMEOUT_MS);
+    assert(result.ok, `/healthz returned HTTP ${result.status} (expected 2xx): ${result.body.slice(0, 200)}`);
+  } catch (err) {
+    if (String(err.message || err).startsWith('E2E ASSERTION FAILED:')) throw err;
+    const reason = err?.name === 'AbortError'
+      ? `timed out after ${HEALTHZ_TIMEOUT_MS}ms`
+      : (err?.message || String(err));
+    throw new Error(`E2E ASSERTION FAILED: /healthz warm check failed: ${reason}`);
+  }
+}
+
 async function main() {
+  // Probe liveness before importing/launching Chromium so Azure F1 cold starts
+  // (and dead targets) fail with a clear /healthz message, not a Playwright timeout.
+  await waitForHealthzColdStart();
+
+  const { chromium } = await import('playwright');
   const browser = await chromium.launch(launchOpts);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
@@ -30,7 +124,8 @@ async function main() {
     if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
   });
 
-  // 1. Public landing page, demo video, dark mode toggle, /healthz
+  // 1. /healthz (warm, normal timeout), public landing, demo video, dark mode toggle
+  await assertHealthzWarm();
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   assert((await page.locator('video source[src*="jobhunt-hq-demo.mp4"]').count()) === 1, 'Landing page missing demo video');
   await page.click('#theme-toggle');
