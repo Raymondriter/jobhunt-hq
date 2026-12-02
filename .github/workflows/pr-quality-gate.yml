@@ -1,0 +1,48 @@
+name: PR quality gate (build, tests, coverage floor)
+
+# Runs on pull requests only. It never deploys and needs no secrets.
+# Make this check required via branch protection on `main` so nothing merges without
+# a green build, a passing test suite and the coverage floor in coverage-threshold.json.
+
+on:
+  pull_request:
+    branches:
+      - 'main'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-quality-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Build
+        run: dotnet build JobHuntHQ.csproj --configuration Release
+
+      - name: Test with coverage
+        run: >
+          dotnet test JobHuntHQ.Tests/JobHuntHQ.Tests.csproj --configuration Release --verbosity normal
+          --settings coverage.runsettings --results-directory ./TestResults
+
+      - name: Enforce coverage floor (coverage-threshold.json)
+        run: python3 scripts/check_coverage.py "$(find TestResults -name coverage.cobertura.xml | head -n 1)"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-cobertura
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: warn

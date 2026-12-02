@@ -26,8 +26,21 @@ jobs:
       - name: Build with dotnet
         run: dotnet build JobHuntHQ.csproj --configuration Release
 
-      - name: Run automated test suite (CI quality gate)
-        run: dotnet test JobHuntHQ.Tests/JobHuntHQ.Tests.csproj --configuration Release --verbosity normal
+      - name: Run automated test suite with coverage (CI quality gate)
+        run: >
+          dotnet test JobHuntHQ.Tests/JobHuntHQ.Tests.csproj --configuration Release --verbosity normal
+          --settings coverage.runsettings --results-directory ./TestResults
+
+      - name: Enforce coverage floor (coverage-threshold.json)
+        run: python3 scripts/check_coverage.py "$(find TestResults -name coverage.cobertura.xml | head -n 1)"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-cobertura
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: warn
 
       - name: Run Playwright E2E browser smoke test
         shell: bash

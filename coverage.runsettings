@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Coverage collection settings for CI (coverlet.collector, free/OSS).
+     Measures hand-written app code only: generated Razor views, EF migrations,
+     obj/ output and the test assembly itself are excluded so the number reflects
+     code a human maintains. -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[JobHuntHQ]*,[JobHuntHQ.Functions]*</Include>
+          <ExcludeByFile>**/Migrations/**,**/obj/**,**/*.cshtml,**/*.g.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+          <SkipAutoProps>true</SkipAutoProps>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
