@@ -44,17 +44,19 @@ public class HomeController : Controller
             .ToDictionary(s => s, s => counts.FirstOrDefault(c => c.Status == s)?.Count ?? 0);
 
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var weekOut = today.AddDays(7);
+        // Free-tier digest window: overdue + next 48 hours (JOBHUNT-4 / PRODUCT.md).
+        var digestHorizon = DigestReminderService.Horizon(today);
 
-        var dueSoon = await mine
+        var dueSoonCandidates = await mine
             .Where(a => a.NextActionDue != null
-                        && a.NextActionDue <= weekOut
+                        && a.NextActionDue <= digestHorizon
                         && a.Status != ApplicationStatus.Rejected
                         && a.Status != ApplicationStatus.Ghosted
                         && a.Status != ApplicationStatus.Withdrawn)
             .OrderBy(a => a.NextActionDue)
             .ThenBy(a => a.Id)
             .ToListAsync();
+        var dueSoon = DigestReminderService.SelectFollowUps(dueSoonCandidates, userId, today).ToList();
 
         var recent = await mine
             .Include(a => a.ResumeVersion)
@@ -62,13 +64,18 @@ public class HomeController : Controller
             .Take(5)
             .ToListAsync();
 
-        var upcomingInterviews = await _context.InterviewRounds
+        var upcomingInterviewCandidates = await _context.InterviewRounds
             .Include(r => r.JobApplication)
             .Where(r => r.UserId == userId && !r.Completed)
             .OrderBy(r => r.ScheduledLocal == null)
             .ThenBy(r => r.ScheduledLocal)
             .ThenBy(r => r.RoundNumber)
             .ToListAsync();
+        // Spotlight keeps all incomplete rounds; digest panel uses the 48-hour window only.
+        var upcomingInterviews = upcomingInterviewCandidates;
+        var digestInterviews = DigestReminderService
+            .SelectUpcomingInterviews(upcomingInterviewCandidates, userId, today)
+            .ToList();
 
         var activeInterviewApps = await mine
             .Include(a => a.InterviewRounds)
@@ -131,9 +138,11 @@ public class HomeController : Controller
             HasResumeVersion = resumes.Count > 0,
             HasUploadedResumePdf = resumes.Any(r => r.HasFile),
             DueSoon = dueSoon,
+            DigestInterviews = digestInterviews,
             UpcomingInterviews = upcomingInterviews,
             ActiveInterviewApplications = activeInterviewApps,
             Today = today,
+            DigestLookAheadDays = DigestReminderService.LookAheadDays,
             RecentlyUpdated = recent,
             QuietApplications = quietApps,
             QuietApplicationsTotalCount = quietTotal,

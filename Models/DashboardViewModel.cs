@@ -28,10 +28,16 @@ public class DashboardViewModel
 
     public DateOnly Today { get; set; }
 
-    /// <summary>Open applications with an overdue next action or one due within seven days.</summary>
+    /// <summary>Open applications with an overdue next action or one due within the digest look-ahead (48 hours).</summary>
     public List<JobApplication> DueSoon { get; set; } = new();
 
-    /// <summary>Scheduled, incomplete interview rounds ordered chronologically.</summary>
+    /// <summary>Incomplete interview rounds scheduled within the digest look-ahead (48 hours).</summary>
+    public List<InterviewRound> DigestInterviews { get; set; } = new();
+
+    /// <summary>Digest look-ahead in days (JOBHUNT-4: 48 hours → 2).</summary>
+    public int DigestLookAheadDays { get; set; } = 2;
+
+    /// <summary>Scheduled, incomplete interview rounds ordered chronologically (all upcoming, not only digest window).</summary>
     public List<InterviewRound> UpcomingInterviews { get; set; } = new();
 
     /// <summary>Applications currently in Screening or Interview stage.</summary>

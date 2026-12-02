@@ -32,7 +32,7 @@ public class ResumeTextService
         if (string.IsNullOrWhiteSpace(resume.BlobName))
         {
             return new ResumeTextResult(null, false,
-                "No PDF file is uploaded for this resume version in JobHunt HQ, so the packet carries metadata " +
+                "No PDF file is uploaded for this resume version in JobMise, so the packet carries metadata " +
                 "only — attach the actual PDF file when you hand the packet to your AI.");
         }
 

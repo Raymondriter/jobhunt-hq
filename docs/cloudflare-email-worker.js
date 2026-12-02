@@ -1,9 +1,9 @@
 /**
- * JobHunt HQ — Cloudflare Email Routing Worker ($0/month)
+ * JobMise — Cloudflare Email Routing Worker ($0/month)
  *
  * Forwards incoming ATS confirmation, rejection, and interview invite emails
  * (Workday, Lever, Ashby, Workable, Greenhouse, NEOGOV, Microsoft Teams) to
- * JobHunt HQ's POST /api/v1/inbound/email endpoint without Gmail OAuth.
+ * JobMise's POST /api/v1/inbound/email endpoint without Gmail OAuth.
  *
  * Environment variables / secrets to configure in Cloudflare Workers:
  *   - JHQ_BASE_URL       e.g. https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net
@@ -18,7 +18,7 @@ export default {
     const plusMatch = to.match(/\+(jhq_[A-Za-z0-9_-]{20,})@/i);
     const token = plusMatch ? plusMatch[1] : env.JHQ_DEFAULT_TOKEN;
     if (!token) {
-      message.setReject("Missing JobHunt HQ inbound token.");
+      message.setReject("Missing JobMise inbound token.");
       return;
     }
 
@@ -44,7 +44,7 @@ export default {
     });
 
     if (!res.ok) {
-      console.error("JobHunt HQ inbound webhook failed:", res.status, await res.text());
+      console.error("JobMise inbound webhook failed:", res.status, await res.text());
     }
   }
 };

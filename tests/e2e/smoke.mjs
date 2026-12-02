@@ -3,7 +3,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const BASE = process.env.E2E_BASE_URL || 'http://127.0.0.1:5229';
+const BASE = (process.env.E2E_BASE_URL || 'http://127.0.0.1:5229').replace(/\/$/, '');
+
+function envMs(name, fallback) {
+  const raw = process.env[name];
+  if (raw == null || raw === '') return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+// Azure App Service F1 cold starts (and SQL Serverless auto-resume) can exceed Playwright's
+// normal page timeout. Only the first readiness gate uses this long budget.
+const COLD_START_TIMEOUT_MS = envMs('E2E_COLD_START_TIMEOUT_MS', 120_000);
+const HEALTH_ATTEMPT_TIMEOUT_MS = envMs('E2E_HEALTH_ATTEMPT_TIMEOUT_MS', 10_000);
+const PAGE_TIMEOUT_MS = envMs('E2E_PAGE_TIMEOUT_MS', 25_000);
 const CHROME_MAC = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const launchOpts = { headless: true, args: ['--no-sandbox', '--disable-gpu'] };
 if (!process.env.CI && fs.existsSync(CHROME_MAC)) {
@@ -18,11 +31,87 @@ function assert(cond, msg) {
   if (!cond) throw new Error(`E2E ASSERTION FAILED: ${msg}`);
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(url, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal, redirect: 'manual' });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Poll a probe until it returns HTTP 200, or the shared cold-start budget is exhausted.
+ * Uses exponential backoff between attempts and a short per-attempt timeout so a hung
+ * cold-start TCP connection cannot burn the whole budget in one request.
+ */
+async function waitForProbe(path, label, startedAt, deadlineMs) {
+  let attempt = 0;
+  let delayMs = 1_000;
+
+  while (true) {
+    attempt += 1;
+    const now = Date.now();
+    const remainingMs = deadlineMs - now;
+    if (remainingMs <= 0) {
+      throw new Error(
+        `E2E cold-start gate timed out waiting for ${label} (${path}) after ${COLD_START_TIMEOUT_MS}ms. ` +
+        `On Azure F1 this usually means the app or SQL Serverless is still waking; retry or raise E2E_COLD_START_TIMEOUT_MS.`
+      );
+    }
+
+    const attemptTimeoutMs = Math.min(HEALTH_ATTEMPT_TIMEOUT_MS, remainingMs);
+    const elapsedMs = now - startedAt;
+    console.log(
+      `[smoke] ${label}: attempt ${attempt}, ${elapsedMs}ms elapsed, ` +
+      `${remainingMs}ms budget left (attempt timeout ${attemptTimeoutMs}ms)...`
+    );
+
+    try {
+      const res = await fetchWithTimeout(`${BASE}${path}`, attemptTimeoutMs);
+      if (res.ok) {
+        console.log(`[smoke] ${label}: OK (${res.status}) after ${attempt} attempt(s), ${Date.now() - startedAt}ms`);
+        return;
+      }
+      console.log(`[smoke] ${label}: got HTTP ${res.status}, will retry...`);
+    } catch (err) {
+      const reason = err?.name === 'AbortError' ? `timed out after ${attemptTimeoutMs}ms` : (err?.message || String(err));
+      console.log(`[smoke] ${label}: not ready (${reason}), will retry...`);
+    }
+
+    const sleepFor = Math.min(delayMs, Math.max(0, deadlineMs - Date.now()));
+    if (sleepFor <= 0) continue;
+    await sleep(sleepFor);
+    delayMs = Math.min(delayMs * 2, 8_000);
+  }
+}
+
+async function waitForColdStart() {
+  const startedAt = Date.now();
+  const deadlineMs = startedAt + COLD_START_TIMEOUT_MS;
+  console.log(
+    `[smoke] Cold-start gate: polling ${BASE}/healthz for up to ${COLD_START_TIMEOUT_MS}ms ` +
+    `(E2E_COLD_START_TIMEOUT_MS). Later Playwright steps keep the short ${PAGE_TIMEOUT_MS}ms timeout.`
+  );
+  // /healthz is liveness-only (no DB) — wakes the F1 App Service process.
+  await waitForProbe('/healthz', '/healthz (liveness)', startedAt, deadlineMs);
+  // /readyz confirms DB connectivity — covers Azure SQL Serverless auto-resume after idle.
+  await waitForProbe('/readyz', '/readyz (DB readiness)', startedAt, deadlineMs);
+  console.log('[smoke] Cold-start gate passed; continuing with normal short timeouts.');
+}
+
 async function main() {
+  await waitForColdStart();
+
   const browser = await chromium.launch(launchOpts);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(25000);
+  page.setDefaultTimeout(PAGE_TIMEOUT_MS);
 
   const errors = [];
   page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
@@ -30,7 +119,7 @@ async function main() {
     if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
   });
 
-  // 1. Public landing page, demo video, dark mode toggle, /healthz
+  // 1. Public landing page, demo video, dark mode toggle
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   assert((await page.locator('video source[src*="jobhunt-hq-demo.mp4"]').count()) === 1, 'Landing page missing demo video');
   await page.click('#theme-toggle');

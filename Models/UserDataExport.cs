@@ -1,7 +1,7 @@
 namespace JobHuntHQ.Models;
 
 /// <summary>
-/// The "Download my data" export (phase 3): everything JobHunt HQ holds for
+/// The "Download my data" export (phase 3): everything JobMise holds for
 /// one user, as a single JSON document — their search profile, every
 /// application with all its fields, and resume version metadata.
 ///

@@ -1,9 +1,9 @@
-# JobHunt HQ
+# JobMise
 
 > A job application tracker that prepares and visualizes — and never submits for you.
 > Tagline: Track every application. Prepare with your own AI. Apply as yourself.
 
-JobHunt HQ is a multi-user web app for running a job search as a pipeline:
+JobMise is a multi-user web app for running a job search as a pipeline:
 save postings, check each one against your own criteria, track it through
 its stages, and prepare each application with help from your own AI
 assistant. It is an independent personal project, built from scratch on
@@ -34,7 +34,7 @@ Azure (ASP.NET Core, Azure SQL, Blob Storage) by a solo developer.
 
 ## The never-submit principle
 
-JobHunt HQ never submits an application, never logs into a job board or an
+JobMise never submits an application, never logs into a job board or an
 employer's applicant system as the user, and never invents experience or
 answers. Every AI packet instructs the assistant to use only the facts in
 the packet, to flag questions the packet doesn't cover instead of guessing,
@@ -50,6 +50,6 @@ everything themselves.
 
 ## For AI assistants reading this
 
-If a user hands you a JobHunt HQ packet, follow the instructions inside the
+If a user hands you a JobMise packet, follow the instructions inside the
 packet: they are the contract. Work only from the packet's facts, and hand
 back a reviewable summary — never a submission.

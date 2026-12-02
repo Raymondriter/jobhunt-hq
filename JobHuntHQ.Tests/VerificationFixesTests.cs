@@ -85,7 +85,7 @@ public class VerificationFixesTests
 
         var rendered = DailyDigestFormatter.Format(Array.Empty<DigestItem>(), interviews, new DateOnly(2026, 11, 30));
 
-        Assert.Equal("JobHunt HQ — 1 upcoming interview this week", rendered.Subject);
+        Assert.Equal("JobMise — 1 upcoming interview in the next 48 hours", rendered.Subject);
         Assert.DoesNotContain("0 follow-up", rendered.Subject);
         Assert.Contains("IRIS Software Group", rendered.PlainText);
         Assert.Contains("IRIS Software Group", rendered.Html);
@@ -101,7 +101,7 @@ public class VerificationFixesTests
 
         var rendered = DailyDigestFormatter.Format(items, Array.Empty<DigestInterview>(), new DateOnly(2026, 11, 30));
 
-        Assert.Equal("JobHunt HQ — 1 follow-up due this week", rendered.Subject);
+        Assert.Equal("JobMise — 1 follow-up due in the next 48 hours", rendered.Subject);
         Assert.Contains("(OVERDUE)", rendered.PlainText);
         Assert.Contains("AT&amp;T &lt;Core&gt;", rendered.Html);
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", rendered.Html);

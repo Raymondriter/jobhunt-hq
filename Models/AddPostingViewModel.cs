@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace JobHuntHQ.Models;
 
 /// <summary>
-/// The "Add posting" capture form (M4): paste a posting, and JobHunt HQ saves
+/// The "Add posting" capture form (M4): paste a posting, and JobMise saves
 /// it as a Saved application and immediately runs the fit check against the
 /// user's search profile.
 /// </summary>

@@ -32,15 +32,15 @@ public static class DailyDigestFormatter
         string subject;
         if (interviews.Count > 0 && items.Count > 0)
         {
-            subject = $"JobHunt HQ — {interviews.Count} upcoming interview{(interviews.Count == 1 ? "" : "s")} & {items.Count} follow-up{(items.Count == 1 ? "" : "s")}";
+            subject = $"JobMise — {interviews.Count} upcoming interview{(interviews.Count == 1 ? "" : "s")} & {items.Count} follow-up{(items.Count == 1 ? "" : "s")}";
         }
         else if (interviews.Count > 0)
         {
-            subject = $"JobHunt HQ — {interviews.Count} upcoming interview{(interviews.Count == 1 ? "" : "s")} this week";
+            subject = $"JobMise — {interviews.Count} upcoming interview{(interviews.Count == 1 ? "" : "s")} in the next 48 hours";
         }
         else
         {
-            subject = $"JobHunt HQ — {items.Count} follow-up{(items.Count == 1 ? "" : "s")} due this week";
+            subject = $"JobMise — {items.Count} follow-up{(items.Count == 1 ? "" : "s")} due in the next 48 hours";
         }
 
         var plainLines = new List<string>();
@@ -67,7 +67,7 @@ public static class DailyDigestFormatter
 
         if (items.Count > 0)
         {
-            plainLines.Add($"You have {items.Count} follow-up{(items.Count == 1 ? "" : "s")} due in the next 7 days:");
+            plainLines.Add($"You have {items.Count} follow-up{(items.Count == 1 ? "" : "s")} overdue or due in the next 48 hours:");
             plainLines.Add("");
             var htmlItems = new List<string>();
 
@@ -88,14 +88,14 @@ public static class DailyDigestFormatter
                     $"Due: {item.Due:yyyy-MM-dd}{(overdue ? " <strong>(OVERDUE)</strong>" : "")}</li>");
             }
 
-            htmlBody += $"<p>You have <strong>{items.Count}</strong> follow-up{(items.Count == 1 ? "" : "s")} due in the next 7 days:</p><ul>{string.Join("", htmlItems)}</ul>";
+            htmlBody += $"<p>You have <strong>{items.Count}</strong> follow-up{(items.Count == 1 ? "" : "s")} overdue or due in the next 48 hours:</p><ul>{string.Join("", htmlItems)}</ul>";
         }
 
-        plainLines.Add("— JobHunt HQ");
+        plainLines.Add("— JobMise");
 
         var html = "<html><body>"
             + htmlBody
-            + "<p>— JobHunt HQ</p>"
+            + "<p>— JobMise</p>"
             + "</body></html>";
 
         return new RenderedDigest(subject, string.Join(Environment.NewLine, plainLines), html);
@@ -103,9 +103,15 @@ public static class DailyDigestFormatter
 }
 
 /// <summary>
-/// Daily follow-up digest (M3). Once a day, finds every open application whose
-/// next action is due within the next 7 days (or already overdue) and emails
-/// each user their own list via Azure Communication Services Email.
+/// Daily digest (M3). Primary free-tier delivery is the in-app dashboard
+/// (<c>DigestReminderService</c>), computed on page load. This Function is the
+/// optional ACS email path: off by default via <c>DigestEmailEnabled</c>, and
+/// safe to run with no ACS connection string configured.
+///
+/// Schedule: fires at 12:00 and 13:00 UTC; only continues at 8:00 AM
+/// America/New_York (DST-correct without WEBSITE_TIME_ZONE on Linux Consumption).
+/// Window: overdue follow-ups plus items due within 48 hours; interviews in the
+/// same 48-hour look-ahead (JOBHUNT-4 / PRODUCT.md).
 ///
 /// Deliberately built on raw Microsoft.Data.SqlClient rather than EF Core:
 /// this is a small read-only leaf service, and the query is a single fixed
@@ -123,17 +129,18 @@ public class DailyDigestFunction
 
     // Status values 5, 6, 7 are the closed states (Rejected, Ghosted,
     // Withdrawn) in the web app's ApplicationStatus enum.
-    private const string DueFollowUpsSql = """
+    // Look-ahead is DigestWindow.LookAheadDays (48 hours).
+    private static readonly string DueFollowUpsSql = $"""
         SELECT u.Email AS UserEmail, a.Company, a.RoleTitle, a.NextAction, a.NextActionDue
         FROM dbo.JobApplications a
         INNER JOIN dbo.AspNetUsers u ON u.Id = a.UserId
         WHERE a.NextActionDue IS NOT NULL
-          AND a.NextActionDue <= DATEADD(day, 7, CAST(GETUTCDATE() AS date))
+          AND a.NextActionDue <= DATEADD(day, {DigestWindow.LookAheadDays}, CAST(GETUTCDATE() AS date))
           AND a.Status NOT IN (5, 6, 7)
         ORDER BY u.Email, a.NextActionDue, a.Company;
         """;
 
-    private const string UpcomingInterviewsSql = """
+    private static readonly string UpcomingInterviewsSql = $"""
         IF OBJECT_ID(N'dbo.InterviewRounds', N'U') IS NOT NULL
         BEGIN
             SELECT u.Email AS UserEmail, a.Company, a.RoleTitle, r.RoundNumber, r.RoundType, r.ScheduledLocal, r.TimeZoneLabel
@@ -142,8 +149,8 @@ public class DailyDigestFunction
             INNER JOIN dbo.AspNetUsers u ON u.Id = r.UserId
             WHERE r.Completed = 0
               AND r.ScheduledLocal IS NOT NULL
-              AND r.ScheduledLocal >= DATEADD(day, -1, GETUTCDATE())
-              AND r.ScheduledLocal <= DATEADD(day, 7, GETUTCDATE())
+              AND CAST(r.ScheduledLocal AS date) >= CAST(GETUTCDATE() AS date)
+              AND CAST(r.ScheduledLocal AS date) <= DATEADD(day, {DigestWindow.LookAheadDays}, CAST(GETUTCDATE() AS date))
               AND a.Status NOT IN (5, 6, 7)
             ORDER BY u.Email, r.ScheduledLocal, r.RoundNumber;
         END
@@ -156,13 +163,29 @@ public class DailyDigestFunction
         _logger = loggerFactory.CreateLogger<DailyDigestFunction>();
     }
 
-    // NCRONTAB "0 0 12 * * *" = 12:00:00 UTC every day — that's 7:00 AM EST /
-    // 8:00 AM EDT, so the digest lands with the morning coffee year-round.
+    // Linux Consumption: 12:00 + 13:00 UTC; DigestWindow.IsEasternEightAm picks the 8 AM ET slot.
     [Function("DailyDigest")]
-    public async Task Run([TimerTrigger("0 0 12 * * *")] TimerInfo timerInfo)
+    public async Task Run([TimerTrigger(DigestWindow.TimerCron)] TimerInfo timerInfo)
     {
-        _logger.LogInformation("DailyDigest started at {TimeUtc} (next: {NextUtc}).",
-            DateTime.UtcNow, timerInfo.ScheduleStatus?.Next);
+        var utcNow = DateTime.UtcNow;
+        _logger.LogInformation("DailyDigest timer fired at {TimeUtc} (next: {NextUtc}).",
+            utcNow, timerInfo.ScheduleStatus?.Next);
+
+        if (!DigestWindow.IsEasternEightAm(utcNow))
+        {
+            _logger.LogInformation(
+                "Skipping digest email attempt — current America/New_York hour is not 8:00 AM (timer fires at both 12:00 and 13:00 UTC for DST).");
+            return;
+        }
+
+        var emailEnabledRaw = Environment.GetEnvironmentVariable("DigestEmailEnabled");
+        if (!DigestWindow.IsEmailEnabled(emailEnabledRaw))
+        {
+            // Free path: in-app dashboard reminders. Do not touch ACS; succeed cleanly.
+            _logger.LogInformation(
+                "DigestEmailEnabled is off (default). Skipping ACS email. Reminders are shown on the signed-in dashboard.");
+            return;
+        }
 
         var connectionString = Environment.GetEnvironmentVariable("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -188,9 +211,12 @@ public class DailyDigestFunction
 
         var acsConnectionString = Environment.GetEnvironmentVariable("AcsEmailConnectionString");
         var fromAddress = Environment.GetEnvironmentVariable("DigestFromAddress");
-        if (string.IsNullOrWhiteSpace(acsConnectionString) || string.IsNullOrWhiteSpace(fromAddress))
+        if (!DigestWindow.CanSendEmail(emailEnabledRaw, acsConnectionString, fromAddress))
         {
-            _logger.LogError("AcsEmailConnectionString and/or DigestFromAddress app settings are not configured; {UserCount} digest(s) cannot be sent.", allEmails.Count);
+            // Email was opted in but ACS is not provisioned — log and succeed (no failed run).
+            _logger.LogWarning(
+                "DigestEmailEnabled is on but AcsEmailConnectionString and/or DigestFromAddress are missing; {UserCount} digest(s) not sent. Configure ACS or turn DigestEmailEnabled off.",
+                allEmails.Count);
             return;
         }
 
@@ -205,7 +231,7 @@ public class DailyDigestFunction
             // One user's failure must not stop the remaining digests.
             try
             {
-                await SendDigestAsync(emailClient, fromAddress, userEmail, items, interviews, todayUtc);
+                await SendDigestAsync(emailClient, fromAddress!, userEmail, items, interviews, todayUtc);
             }
             catch (Exception ex)
             {

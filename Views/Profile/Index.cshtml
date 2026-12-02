@@ -40,7 +40,7 @@
 {
     <p class="empty-note">
         You haven't saved a search profile yet. Your profile holds the criteria
-        JobHunt HQ checks new postings against — your target roles, pay floor,
+        JobMise checks new postings against — your target roles, pay floor,
         must-haves, deal-breakers, and the companies you skip — plus the
         standing answers you reuse on applications.
     </p>
@@ -155,11 +155,11 @@ else
         var bmHref = "javascript:(function(){var u=location.href,t=document.title;var body=((window.getSelection?window.getSelection().toString():'').trim()||((document.querySelector('main,article,[role=main]')||document.body).innerText||'')).replace(/\\s+/g,' ').trim().slice(0,4200);if(/linkedin\\.com\\/in\\//i.test(u)){var h=(document.querySelector('.text-body-medium,h2')||{}).innerText||t;var loc=(document.querySelector('.text-body-small.inline')||{}).innerText||'';window.open('" + bmHost + "/Profile/ImportFromPage?url='+encodeURIComponent(u)+'&headline='+encodeURIComponent(h.trim().slice(0,160))+(loc?'&location='+encodeURIComponent(loc.trim().slice(0,100)):'')+'&text='+encodeURIComponent(body),'_blank');return;}var c='',l='';try{document.querySelectorAll('script[type=\"application/ld+json\"]').forEach(function(s){var j=JSON.parse(s.textContent);var arr=Array.isArray(j)?j:(j['@graph']||[j]);arr.forEach(function(o){if(o&&o['@type']==='JobPosting'){if(o.title)t=o.title;if(o.hiringOrganization&&o.hiringOrganization.name)c=o.hiringOrganization.name;if(o.jobLocation&&o.jobLocation.address&&o.jobLocation.address.addressLocality)l=o.jobLocation.address.addressLocality;}});});}catch(e){}var q='?url='+encodeURIComponent(u)+'&title='+encodeURIComponent(t)+(c?'&company='+encodeURIComponent(c):'')+(l?'&location='+encodeURIComponent(l):'')+(body?'&text='+encodeURIComponent(body):'');window.open('" + bmHost + "/Applications/AddPosting'+q,'_blank');})();";
     }
     <p class="page-note">
-        Drag <strong>+ Save to JobHunt HQ</strong> onto your bookmarks bar — no extension install needed.
+        Drag <strong>+ Save to JobMise</strong> onto your bookmarks bar — no extension install needed.
         Click it on <strong>your own LinkedIn profile</strong> (<code>linkedin.com/in/…</code>) to auto-fill your search profile without uploading a resume, or click it on <strong>any job posting</strong> (LinkedIn, Greenhouse, Lever, Ashby, Workday, Indeed) to capture it in one click.
     </p>
     <div class="button-row" style="margin-bottom: 1rem;">
-        <a class="button" href="@bmHref" onclick="event.preventDefault();alert('Drag this button up to your browser bookmarks bar — click it on your LinkedIn profile to auto-fill your skills, or on any job posting to capture it!');" title="Drag to your bookmarks bar">+ Save to JobHunt HQ</a>
+        <a class="button" href="@bmHref" onclick="event.preventDefault();alert('Drag this button up to your browser bookmarks bar — click it on your LinkedIn profile to auto-fill your skills, or on any job posting to capture it!');" title="Drag to your bookmarks bar">+ Save to JobMise</a>
         <button type="button" class="button button-secondary button-small" id="copy-bookmarklet" data-copy="@bmHref">Copy bookmarklet URL</button>
     </div>
 
@@ -239,7 +239,7 @@ else
 <section class="dashboard-section" id="api-tokens">
     <h2>Personal API tokens (Bring-Your-Own-AI)</h2>
     <p class="page-note">
-        Connect your own AI assistant or CLI directly to <code>/api/v1</code> (read your profile and pipeline, capture postings, run fit checks, and fetch Application or Interview AI packets). Tokens are stored only as SHA-256 hashes and can be revoked immediately. <strong>JobHunt HQ's API has no submit endpoint — ever.</strong>
+        Connect your own AI assistant or CLI directly to <code>/api/v1</code> (read your profile and pipeline, capture postings, run fit checks, and fetch Application or Interview AI packets). Tokens are stored only as SHA-256 hashes and can be revoked immediately. <strong>JobMise's API has no submit endpoint — ever.</strong>
     </p>
 
     @if (!string.IsNullOrWhiteSpace(newPlainToken))
@@ -319,7 +319,7 @@ else
         @{
             var hostBase = $"{Context.Request.Scheme}://{Context.Request.Host}";
             var museInstructions =
-$@"Use JobHunt HQ ({hostBase}) as the single source of truth for my job search using Authorization: Bearer <YOUR_JHQ_TOKEN>:
+$@"Use JobMise ({hostBase}) as the single source of truth for my job search using Authorization: Bearer <YOUR_JHQ_TOKEN>:
 
 1. Read my current search criteria & standing answers before scanning or preparing:
    GET {hostBase}/api/v1/profile
@@ -352,7 +352,7 @@ $@"Use JobHunt HQ ({hostBase}) as the single source of truth for my job search u
         }
         <div class="prepare-workspace-box workspace-form">
             <div class="ready-prompt-header">
-                <span class="table-note">Give this contract to <strong>Muse</strong> (with a token scoped to <code>profile:read</code>, <code>applications:read</code>, <code>applications:write</code>, <code>packets:generate</code>) so every scan match, paused question, and confirmed submission lands in JobHunt HQ automatically.</span>
+                <span class="table-note">Give this contract to <strong>Muse</strong> (with a token scoped to <code>profile:read</code>, <code>applications:read</code>, <code>applications:write</code>, <code>packets:generate</code>) so every scan match, paused question, and confirmed submission lands in JobMise automatically.</span>
                 <button type="button" class="button button-secondary button-small" id="copy-muse-contract" data-copy="@museInstructions">Copy Muse instructions</button>
             </div>
             <pre class="code-block notes-block" style="margin: 0.5rem 0 0; font-size: 0.85rem;">@museInstructions</pre>
@@ -363,7 +363,7 @@ $@"Use JobHunt HQ ({hostBase}) as the single source of truth for my job search u
 <section class="dashboard-section">
     <h2>Your data</h2>
     <p>
-        Everything JobHunt HQ holds for you — your search profile, every
+        Everything JobMise holds for you — your search profile, every
         application with all its fields and interview rounds, your STAR Story
         Bank, and your resume version details — in one JSON file, or your
         applications as a spreadsheet-ready CSV. Resume PDF files can be
