@@ -3,6 +3,7 @@ using Azure.Storage.Blobs;
 using JobHuntHQ.Data;
 using JobHuntHQ.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -47,6 +48,17 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = false)
     .AddEntityFrameworkStores<ApplicationDbContext>();
+
+// Antiforgery + TempData cookies: SecurePolicy=Always outside Development.
+var cookieSecurePolicy = CookieSecurePolicies.ForEnvironment(builder.Environment.IsDevelopment());
+builder.Services.AddAntiforgery(options =>
+{
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
+});
+builder.Services.Configure<CookieTempDataProviderOptions>(options =>
+{
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
+});
 
 // Blob Storage for resume PDFs (M3) and interview recordings (M6 Interview Vault).
 // Authentication is DefaultAzureCredential: in Azure the AZURE_CLIENT_ID app
