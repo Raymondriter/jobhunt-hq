@@ -1,22 +1,38 @@
 # JobHuntHQ.Functions
 
-The serverless half of JobHunt HQ (M3): a single timer-triggered Azure
-Function that emails every user their due follow-ups once a day.
+The serverless half of JobHunt HQ (M3): a timer-triggered Azure Function that
+optionally emails each user their daily digest. **Primary free-tier delivery is
+the in-app dashboard** (`DigestReminderService` on `/dashboard`), computed on
+page load with no ACS and no extra Azure resources.
 
 ## What it does
 
-**DailyDigest** — runs daily at **12:00 UTC** (≈ 7:00 AM EST / 8:00 AM EDT,
-NCRONTAB `0 0 12 * * *`). It queries Azure SQL for open applications whose
-next action is due within the next 7 days or already overdue (closed
-statuses — Rejected, Ghosted, Withdrawn — are excluded), groups them by
-user, and sends each user one digest email via **Azure Communication
-Services Email**:
+**DailyDigest** — timer cron `0 0 12,13 * * *` (12:00 and 13:00 UTC). Linux
+Consumption does not honor `WEBSITE_TIME_ZONE`, so the Function fires at both
+UTC slots that can be 8:00 AM Eastern and continues only when
+`America/New_York` local hour is 8 (EDT → 12:00 UTC, EST → 13:00 UTC).
 
-- Subject: `JobHunt HQ — N follow-up(s) due this week`
-- Plain-text and simple HTML bodies listing company, role, next action, and
-  due date, with overdue items flagged **OVERDUE**.
+Window (JOBHUNT-4 / PRODUCT.md):
+
+- Open applications whose next action is **overdue** or due within **48 hours**
+  (closed statuses Rejected / Ghosted / Withdrawn excluded)
+- Incomplete interview rounds scheduled from today through that same 48-hour
+  look-ahead
+
+### Email (optional, off by default)
+
+ACS Email sending is gated by `DigestEmailEnabled` (default **off**). When off,
+the Function returns successfully without requiring `AcsEmailConnectionString`
+or `DigestFromAddress` — no errors, no failed runs. Email code remains in place
+for a later paid opt-in.
+
+When email is enabled and ACS is configured:
+
+- Subject covers follow-ups and/or interviews in the 48-hour window
+- Plain-text and simple HTML bodies list company, role, next action, and due
+  date, with overdue items flagged **OVERDUE**
 - If nothing is due, nothing is sent. One user's send failure is logged and
-  does not stop the others.
+  does not stop the others
 
 Data access is raw `Microsoft.Data.SqlClient` with a single fixed,
 parameterless query — this is a read-only leaf service, so there is no EF
@@ -33,21 +49,24 @@ There are no passwords or keys in code or config:
   `FROM EXTERNAL PROVIDER`.
 - **Email** — the ACS connection string is the one secret-shaped value, and
   in Azure it is supplied as a **Key Vault reference** app setting, never a
-  literal value in the repo or in plain app configuration.
+  literal value in the repo or in plain app configuration. Not required while
+  `DigestEmailEnabled` is off.
 
 ## App settings (Azure) / local.settings.json (local)
 
 | Setting | Purpose |
 |---|---|
-| `DefaultConnection` | Azure SQL connection string (managed-identity auth, no password). |
-| `AcsEmailConnectionString` | Azure Communication Services connection string. In Azure this is a Key Vault reference. |
-| `DigestFromAddress` | The verified ACS sender address the digest is sent from. |
+| `DefaultConnection` | Azure SQL connection string (managed-identity auth, no password). Needed only when email is enabled. |
+| `DigestEmailEnabled` | `true` / `1` to send ACS email; anything else (including unset) keeps email **off**. |
+| `AcsEmailConnectionString` | Azure Communication Services connection string. Optional while email is off. In Azure this is a Key Vault reference. |
+| `DigestFromAddress` | The verified ACS sender address. Optional while email is off. |
 | `AZURE_CLIENT_ID` | Client id of the user-assigned managed identity (SQL token acquisition). |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | App Insights telemetry for the worker process. |
 | `AzureWebJobsStorage` | Standard Functions host storage connection. |
 
 The committed `local.settings.json` contains placeholders only — real
-values live exclusively in Azure app settings.
+values live exclusively in Azure app settings. Do not provision ACS for the
+free pilot; leave `DigestEmailEnabled` unset or `false`.
 
 ## Deployment
 

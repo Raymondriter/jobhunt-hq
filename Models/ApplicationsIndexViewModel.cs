@@ -32,6 +32,6 @@ public class ApplicationsIndexViewModel
     /// <summary>Today, for overdue / due-soon highlighting.</summary>
     public DateOnly Today { get; set; }
 
-    /// <summary>"Due soon" window: due dates within this many days get highlighted.</summary>
-    public int DueSoonDays { get; set; } = 7;
+    /// <summary>"Due soon" window: due dates within this many days get highlighted (digest look-ahead).</summary>
+    public int DueSoonDays { get; set; } = 2;
 }

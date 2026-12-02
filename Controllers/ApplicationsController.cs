@@ -61,7 +61,8 @@ public class ApplicationsController : Controller
         string? sortBy)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var dueSoonLimit = today.AddDays(7);
+        var dueSoonDays = DigestReminderService.LookAheadDays;
+        var dueSoonLimit = today.AddDays(dueSoonDays);
         var baseQuery = MyApplications();
         var totalCount = await baseQuery.CountAsync();
 
@@ -146,7 +147,8 @@ public class ApplicationsController : Controller
             FitFilter = fitFilter,
             DueFilter = dueFilter,
             SortBy = normalizedSort,
-            Today = today
+            Today = today,
+            DueSoonDays = dueSoonDays
         };
         return View(model);
     }
