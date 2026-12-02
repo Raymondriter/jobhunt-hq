@@ -11,12 +11,16 @@ CI fails when line or branch coverage falls below the floors in `coverage-thresh
   python3 scripts/check_coverage.py "$(find TestResults -name coverage.cobertura.xml | head -n 1)"
   ```
 
-## Baseline (c290693, 2026-12-01)
+## Baseline (41eb233 + coverage-gate, re-measured 2026-12-02)
+
+After merging Interview Vault (`41eb233`) into this branch. Two local coverlet runs were identical.
 
 | | Measured | Floor |
 |---|---|---|
-| Line | 29.54% | 29.0% |
-| Branch | 23.17% | 22.0% |
+| Line | 30.24% (1670/5522) | 29.7% |
+| Branch | 23.92% (626/2616) | 23.4% |
+
+Previous floor (c290693, 2026-12-01): line 29.54% / 29.0%, branch 23.17% / 22.0%. Floors only go up.
 
 ## Ratchet plan
 
