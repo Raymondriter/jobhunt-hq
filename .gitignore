@@ -144,6 +144,8 @@ _TeamCity*
 
 # Coverlet is a free, cross platform Code Coverage Tool
 coverage*.json
+# Keep the CI floor config; the pattern above would ignore it.
+!coverage-threshold.json
 coverage*.xml
 coverage*.info
 

@@ -1,0 +1,5 @@
+{
+  "_comment": "Coverage floor enforced by scripts/check_coverage.py in CI. Baseline measured 2026-12-01 at c290693: line 29.54%, branch 23.17% (hand-written code only, see coverage.runsettings). Floors sit just below baseline. Only ever raise them (ratchet) - see docs/coverage-gate.md.",
+  "line": 29.0,
+  "branch": 22.0
+}
