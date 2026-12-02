@@ -62,6 +62,34 @@ public class IdentityUiIntegrationTests : IClassFixture<JobHuntWebFactory>
     }
 
     [Fact]
+    public async Task Identity_Pages_Load_jQuery_Before_ValidationScripts()
+    {
+        // Playwright smoke fails with "jQuery is not defined" if Identity pages
+        // nest into the main layout without Identity's jQuery (validation scripts
+        // assume window.jQuery). Guard that in the PR quality gate.
+        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        foreach (var path in new[] { "/Identity/Account/Register", "/Identity/Account/Login" })
+        {
+            var response = await client.GetAsync(path);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var html = await response.Content.ReadAsStringAsync();
+
+            var jqueryIdx = html.IndexOf("/Identity/lib/jquery/dist/jquery", StringComparison.Ordinal);
+            var validateIdx = html.IndexOf("/Identity/lib/jquery-validation/dist/jquery.validate", StringComparison.Ordinal);
+            Assert.True(jqueryIdx >= 0, $"{path} missing Identity jQuery script");
+            Assert.True(validateIdx >= 0, $"{path} missing jquery.validate script");
+            Assert.True(jqueryIdx < validateIdx, $"{path} must load jQuery before jquery.validate");
+        }
+
+        // Keep jQuery Identity-scoped — landing page must not pull it in.
+        var home = await client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, home.StatusCode);
+        var homeHtml = await home.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("/Identity/lib/jquery/", homeHtml);
+    }
+
+    [Fact]
     public async Task ForgotPassword_And_ResendEmailConfirmation_AreDisabled()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });

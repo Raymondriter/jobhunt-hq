@@ -1,6 +1,8 @@
 @{
-    // Use the main JobMise layout so Identity pages share title/footer branding
-    // and the working /Home/Privacy link (Identity's default asp-page="/Privacy"
-    // resolves to /?page=%2FPrivacy in this MVC app).
-    Layout = "/Views/Shared/_Layout.cshtml";
+    // Nest through Identity _Layout (which loads jQuery, then forwards Scripts)
+    // into the main JobMise chrome — title, footer, and the working /Home/Privacy
+    // link (Identity's default asp-page="/Privacy" resolves to /?page=%2FPrivacy
+    // in this MVC app). Do not point Layout at the main layout directly: that
+    // skips Identity jQuery and breaks _ValidationScriptsPartial.
+    Layout = "_Layout";
 }

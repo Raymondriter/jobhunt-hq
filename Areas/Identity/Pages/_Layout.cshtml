@@ -7,5 +7,19 @@
 @RenderBody()
 
 @section Scripts {
+    @* Same jQuery wiring as the default Identity UI layout: validation scripts
+       in @section Scripts assume window.jQuery already exists. Load only on
+       Identity pages (via this nested layout), not on every JobMise MVC view. *@
+    <environment include="Development">
+        <script src="~/Identity/lib/jquery/dist/jquery.js"></script>
+    </environment>
+    <environment exclude="Development">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"
+                asp-fallback-src="~/Identity/lib/jquery/dist/jquery.min.js"
+                asp-fallback-test="window.jQuery"
+                crossorigin="anonymous"
+                integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=">
+        </script>
+    </environment>
     @await RenderSectionAsync("Scripts", required: false)
 }
