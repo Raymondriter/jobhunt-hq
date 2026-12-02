@@ -32,15 +32,15 @@ public static class DailyDigestFormatter
         string subject;
         if (interviews.Count > 0 && items.Count > 0)
         {
-            subject = $"JobHunt HQ — {interviews.Count} upcoming interview{(interviews.Count == 1 ? "" : "s")} & {items.Count} follow-up{(items.Count == 1 ? "" : "s")}";
+            subject = $"JobMise — {interviews.Count} upcoming interview{(interviews.Count == 1 ? "" : "s")} & {items.Count} follow-up{(items.Count == 1 ? "" : "s")}";
         }
         else if (interviews.Count > 0)
         {
-            subject = $"JobHunt HQ — {interviews.Count} upcoming interview{(interviews.Count == 1 ? "" : "s")} in the next 48 hours";
+            subject = $"JobMise — {interviews.Count} upcoming interview{(interviews.Count == 1 ? "" : "s")} in the next 48 hours";
         }
         else
         {
-            subject = $"JobHunt HQ — {items.Count} follow-up{(items.Count == 1 ? "" : "s")} due in the next 48 hours";
+            subject = $"JobMise — {items.Count} follow-up{(items.Count == 1 ? "" : "s")} due in the next 48 hours";
         }
 
         var plainLines = new List<string>();
@@ -91,11 +91,11 @@ public static class DailyDigestFormatter
             htmlBody += $"<p>You have <strong>{items.Count}</strong> follow-up{(items.Count == 1 ? "" : "s")} overdue or due in the next 48 hours:</p><ul>{string.Join("", htmlItems)}</ul>";
         }
 
-        plainLines.Add("— JobHunt HQ");
+        plainLines.Add("— JobMise");
 
         var html = "<html><body>"
             + htmlBody
-            + "<p>— JobHunt HQ</p>"
+            + "<p>— JobMise</p>"
             + "</body></html>";
 
         return new RenderedDigest(subject, string.Join(Environment.NewLine, plainLines), html);

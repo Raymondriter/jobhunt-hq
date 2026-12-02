@@ -8,7 +8,7 @@ namespace JobHuntHQ.Areas.Identity.Pages.Account.Manage;
 
 /// <summary>
 /// Scaffolded replacement for the Identity default-UI delete-account page.
-/// The default page deletes only the Identity user — but every JobHunt HQ
+/// The default page deletes only the Identity user — but every JobMise
 /// table keys on UserId with no foreign key, so the account's applications,
 /// resume files, stories, tokens, and profile would be orphaned. This page
 /// runs <see cref="UserDataPurgeService"/> first, then deletes the user,

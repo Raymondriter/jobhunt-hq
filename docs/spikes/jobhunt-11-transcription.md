@@ -139,7 +139,7 @@ Without a paid A/B on the same dual-channel recording, do **not** claim Speech �
 
 Required for every M6 transcript path (lesson from “Libby / TS team”).
 
-1. **Build a lexicon** from JobHunt HQ records at job submit time:
+1. **Build a lexicon** from JobMise records at job submit time:
    - Company / role from the application
    - `InterviewRound.Interviewers` (and titles)
    - Candidate’s own name from profile
@@ -163,7 +163,7 @@ This QA layer is pure app/Functions logic against SQL + transcript JSON — **\$
 | **Speech real-time / Fast Transcription** | **No data trace:** audio and transcripts not retained after the response (unless customer enables optional endpoint logging). |
 | **Speech batch** | Customer controls input/output storage (prefer **customer blob** / vault). Microsoft-stored results honor `timeToLive` / delete APIs. Diarization voice features used only to label speakers in that job, then discarded. |
 | **Speech general** | Microsoft states it **does not use customer data to improve Speech models** when endpoint logging is off and no customizations store training data. |
-| **JobHunt HQ Vault** | Private blob; consent text already asserts recording is **never used to train AI**; purge deletes blobs + rows. |
+| **JobMise Vault** | Private blob; consent text already asserts recording is **never used to train AI**; purge deletes blobs + rows. |
 
 Product rule: keep STT outputs in the user’s vault / SQL, set short `timeToLive` if any Microsoft-side batch output is used, leave endpoint logging **off**.
 

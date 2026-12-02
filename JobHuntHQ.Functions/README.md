@@ -1,6 +1,6 @@
 # JobHuntHQ.Functions
 
-The serverless half of JobHunt HQ (M3): a timer-triggered Azure Function that
+The serverless half of JobMise (M3): a timer-triggered Azure Function that
 optionally emails each user their daily digest. **Primary free-tier delivery is
 the in-app dashboard** (`DigestReminderService` on `/dashboard`), computed on
 page load with no ACS and no extra Azure resources.

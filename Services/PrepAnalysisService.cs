@@ -14,7 +14,7 @@ public sealed record StandingAnswerCard(string Label, string Value);
 
 /// <summary>
 /// Pure deterministic, zero-cost ($0) preparation intelligence built into
-/// JobHunt HQ so users get immediate resume-vs-posting gap analysis,
+/// JobMise so users get immediate resume-vs-posting gap analysis,
 /// auto-ranked STAR stories, and 1-click standing answer cards without needing
 /// to copy/paste into an external AI or pay for hosted LLMs.
 /// </summary>

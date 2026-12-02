@@ -8,7 +8,7 @@
 
 <h1>Add posting</h1>
 <p class="page-note">
-    Paste a posting — or fetch it from its URL — and JobHunt HQ saves it as a
+    Paste a posting — or fetch it from its URL — and JobMise saves it as a
     Saved application, runs the fit check against
     <a asp-controller="Profile" asp-action="Index">your search profile</a>, and opens your
     <strong>Prepare &amp; AI packet</strong> workspace immediately.
@@ -20,7 +20,7 @@
         Drag this button onto your browser's bookmarks bar (no extension install needed). When you're viewing any job posting, click it to open this page pre-filled with the URL, title, company, and description — even on login-gated sites.
     </p>
     <div class="button-row" style="margin-top: 0.4rem;">
-        <a class="button" href="@bookmarkletJs" onclick="event.preventDefault();alert('Drag this button up to your browser bookmarks bar — then click it while viewing any job posting!');" title="Drag to your bookmarks bar">+ Save to JobHunt HQ</a>
+        <a class="button" href="@bookmarkletJs" onclick="event.preventDefault();alert('Drag this button up to your browser bookmarks bar — then click it while viewing any job posting!');" title="Drag to your bookmarks bar">+ Save to JobMise</a>
         <button type="button" class="button button-secondary button-small" onclick="navigator.clipboard.writeText(this.dataset.code).then(()=>{const t=this.textContent;this.textContent='Copied!';setTimeout(()=>this.textContent=t,1600);});" data-code="@bookmarkletJs">Copy bookmarklet URL</button>
     </div>
 </details>
@@ -95,7 +95,7 @@
 
     <div class="form-row">
         <label asp-for="PostingText"></label>
-        <textarea asp-for="PostingText" rows="14" placeholder="Paste the full job description here so JobHunt HQ can check your must-haves, deal-breakers, and build your AI packet…"></textarea>
+        <textarea asp-for="PostingText" rows="14" placeholder="Paste the full job description here so JobMise can check your must-haves, deal-breakers, and build your AI packet…"></textarea>
         <span asp-validation-for="PostingText" class="field-error"></span>
     </div>
 

@@ -246,7 +246,7 @@ public class ProfileController : Controller
 
         if (apps.Count == 0)
         {
-            TempData["ErrorMessage"] = "Save or import at least one job application first so JobHunt HQ can learn your target roles and skills.";
+            TempData["ErrorMessage"] = "Save or import at least one job application first so JobMise can learn your target roles and skills.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -299,7 +299,7 @@ public class ProfileController : Controller
 
         if (resume is null)
         {
-            TempData["ErrorMessage"] = "Upload a resume PDF first on the Resumes page so JobHunt HQ can extract your skills automatically.";
+            TempData["ErrorMessage"] = "Upload a resume PDF first on the Resumes page so JobMise can extract your skills automatically.";
             return RedirectToAction("Create", "Resumes");
         }
 
@@ -568,7 +568,7 @@ public class ProfileController : Controller
         };
 
         var json = JsonSerializer.Serialize(export, new JsonSerializerOptions { WriteIndented = true });
-        return File(Encoding.UTF8.GetBytes(json), "application/json; charset=utf-8", "jobhunt-hq-my-data.json");
+        return File(Encoding.UTF8.GetBytes(json), "application/json; charset=utf-8", "jobmise-my-data.json");
     }
 
     // GET: Profile/ExportCsv — round-trip CSV export of the user's applications
@@ -605,7 +605,7 @@ public class ProfileController : Controller
             sb.AppendLine(string.Join(",", fields));
         }
 
-        return File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv; charset=utf-8", "jobhunt-hq-applications.csv");
+        return File(Encoding.UTF8.GetBytes(sb.ToString()), "text/csv; charset=utf-8", "jobmise-applications.csv");
     }
 
     // POST: Profile/DeleteAllMyData — self-serve wipe of all user data + uploaded

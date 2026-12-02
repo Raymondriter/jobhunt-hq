@@ -1,10 +1,10 @@
-# JobHunt HQ
+# JobMise
 
 [![Build, Test & Deploy Web App](https://github.com/Raymondriter/jobhunt-hq/actions/workflows/main_app-jobtracker-riter.yml/badge.svg)](https://github.com/Raymondriter/jobhunt-hq/actions/workflows/main_app-jobtracker-riter.yml)
 
 **Track every application. Prepare with your own AI. Apply as yourself.**
 
-JobHunt HQ is a production-hardened, multi-user ASP.NET Core (.NET 10 LTS) web application and bring-your-own-AI command center built from scratch on Azure's **\$0/month free tiers**.
+JobMise is a production-hardened, multi-user ASP.NET Core (.NET 10 LTS) web application and bring-your-own-AI command center built from scratch on Azure's **\$0/month free tiers**.
 
 - **Live App & 60-Second Walkthrough Video:** https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net/#live-demo
 - **REST API Docs & OpenAPI 3.0.3 Spec:** [`/api/docs`](https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net/api/docs) · [`/api/v1/openapi.json`](https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net/api/v1/openapi.json) · [`/llms.txt`](https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net/llms.txt)
@@ -13,7 +13,7 @@ JobHunt HQ is a production-hardened, multi-user ASP.NET Core (.NET 10 LTS) web a
 
 ## Core Product Promise — The Never-Submit Rule
 
-JobHunt HQ **never** submits an application for you, **never** logs into job boards or employer ATS portals as you, and **never** invents experience. It captures, scores, analyzes, visualizes, and exports fact-locked preparation packets — you review and press submit yourself. Its `/api/v1` surface has **no submit endpoint, ever**.
+JobMise **never** submits an application for you, **never** logs into job boards or employer ATS portals as you, and **never** invents experience. It captures, scores, analyzes, visualizes, and exports fact-locked preparation packets — you review and press submit yourself. Its `/api/v1` surface has **no submit endpoint, ever**.
 
 ---
 
@@ -26,7 +26,7 @@ JobHunt HQ **never** submits an application for you, **never** logs into job boa
 - **Conversion Funnel & 6-Week Pace (`PipelineAnalyticsService`):** Pure CSS conversion funnel (`Submitted → Any response → Screen/Interview → Offer`), 6-week application velocity chart, and factual insights — zero external CDN scripts.
 
 ### 2. Zero-Typing Onboarding & Ingestion (`/Profile`, `/Import`, `/Resumes`)
-- **Smart Browser Bookmarklet (`+ Save to JobHunt HQ`):** Drag-to-bookmarks capture with JSON-LD `JobPosting` extraction on LinkedIn, Greenhouse, Lever, Ashby, Workday, and Indeed — plus **1-click LinkedIn profile auto-import** (`linkedin.com/in/…`) directly inside the user's own browser.
+- **Smart Browser Bookmarklet (`+ Save to JobMise`):** Drag-to-bookmarks capture with JSON-LD `JobPosting` extraction on LinkedIn, Greenhouse, Lever, Ashby, Workday, and Indeed — plus **1-click LinkedIn profile auto-import** (`linkedin.com/in/…`) directly inside the user's own browser.
 - **1-Click Profile Auto-Fill:** Populate `TargetRoles`, `MustHaves`, and `StandingAnswers` from an uploaded Resume PDF, a public **GitHub username**, or your own saved/applied jobs ("learn along the way").
 - **Paste Any Job Email & Inbound Webhook:** Deterministic ATS email parser (`EmailParserService`) supporting Workday, Lever, Ashby, Workable, Greenhouse, NEOGOV, and Microsoft Teams/Zoom invites — passively harvests echoed Workable Q&A answers into `StandingAnswers`, plus a signed `POST /api/v1/inbound/email` webhook with a reference [Cloudflare Email Worker](docs/cloudflare-email-worker.js) (`$0/mo`, avoiding Google CASA Gmail OAuth).
 - **Bulk URL Capture & Idempotent CSV Import:** Batch-fetch up to 15 posting URLs (SSRF-guarded) or re-import CSVs with zero duplicates.
@@ -71,7 +71,7 @@ JobHunt HQ **never** submits an application for you, **never** logs into job boa
 
 ## Run Locally (macOS, Linux, Windows)
 
-Requires the **.NET 10 SDK**. In `Development`, JobHunt HQ automatically uses a zero-setup local SQLite database (`App_Data/jobhunthq-dev.db`) and local resume storage (`App_Data/resumes`).
+Requires the **.NET 10 SDK**. In `Development`, JobMise automatically uses a zero-setup local SQLite database (`App_Data/jobhunthq-dev.db`) and local resume storage (`App_Data/resumes`).
 
 ```bash
 # Run the web app locally

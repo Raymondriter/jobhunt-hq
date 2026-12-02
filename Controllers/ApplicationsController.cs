@@ -295,7 +295,7 @@ public class ApplicationsController : Controller
     }
 
     // GET: Applications/AddPosting — also accepts pre-filled query parameters from
-    // the 1-click "Save to JobHunt HQ" browser bookmarklet (never auto-saves).
+    // the 1-click "Save to JobMise" browser bookmarklet (never auto-saves).
     public async Task<IActionResult> AddPosting(
         string? url = null,
         string? company = null,

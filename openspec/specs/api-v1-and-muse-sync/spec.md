@@ -1,7 +1,7 @@
 # api-v1-and-muse-sync Specification
 
 ## Purpose
-Expose a scoped, personal Bearer-token REST API (`/api/v1`) and OpenAPI 3.0.3 schema (`/api/v1/openapi.json`) so external bring-your-own-AI workflows such as Muse can read criteria, upload resumes, fetch packets, and sync application outcomes idempotently with JobHunt HQ as the single source of truth.
+Expose a scoped, personal Bearer-token REST API (`/api/v1`) and OpenAPI 3.0.3 schema (`/api/v1/openapi.json`) so external bring-your-own-AI workflows such as Muse can read criteria, upload resumes, fetch packets, and sync application outcomes idempotently with JobMise as the single source of truth.
 
 ## Requirements
 

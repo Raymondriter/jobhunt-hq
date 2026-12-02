@@ -1,19 +1,24 @@
-# JobHunt HQ — brand sheet
+# JobMise — brand sheet
 
 The one-page brand guideline. If it isn't decided here, keep it simple and
 consistent with what's already on the site.
 
 ## Name & tagline
 
-- **Name:** JobHunt HQ
+- **Name:** JobMise
+- **Former name:** JobHunt HQ (being retired for public use)
+- **Picked:** Dec 2, 2026, 12:09 AM ET, by Raymond ("i thought we chose JobMise"). Domain purchase and any paid trademark clearance still need his separate OK.
 - **Tagline:** *Track every application. Prepare with your own AI. Apply as yourself.*
 - **Short line (footer/secondary):** Track every application, never miss a follow-up.
 
-## What JobHunt HQ is / is not
+JobMise (pronounced "job meez"), from *mise en place*.
+
+## What JobMise is / is not
 
 **Is:** a job application tracker that prepares and visualizes. It checks
 postings against *your* criteria, builds a preparation view per application,
-and exports an AI packet your own AI assistant can work from.
+and exports an AI packet your own AI assistant can work from. It preps and
+tracks — it never applies for you.
 
 **Is not:** an auto-apply tool. It never submits applications, never logs
 into job boards or employer sites as the user, never scrapes on the user's
@@ -29,7 +34,7 @@ and dashboard cards.
 
 | Role | Hex | Notes |
 |---|---|---|
-| Accent (primary) | `#0f5e8c` | Links, buttons, the JH mark, brand accent |
+| Accent (primary) | `#0f5e8c` | Links, buttons, the JM mark, brand accent |
 | Accent dark | `#0b4769` | Hover states, pitch text |
 | Ink | `#1c2430` | Body text, wordmark |
 | Muted | `#5a6572` | Secondary text, tagline |
@@ -62,7 +67,7 @@ Plain, honest, no hype. Write like a competent friend who has done a lot of
 applying, not like a growth startup.
 
 - Say what the product does and doesn't do, in those words.
-- **Never** use automation-hype words for JobHunt HQ: no "auto-apply",
+- **Never** use automation-hype words for JobMise: no "auto-apply",
   "spray", "bot", "10x your applications", "land interviews while you sleep".
 - The user's AI is *theirs* — "your own AI", "the AI you already use".
 - Numbers over adjectives; concede trade-offs honestly (a spreadsheet is
@@ -70,10 +75,12 @@ applying, not like a growth startup.
 
 ## Logo
 
-- **The mark:** "JH" in white bold on a rounded square (corner radius ≈ 20%
-  of the mark's size) filled with the accent `#0f5e8c`. On the site it is
-  2.1rem with an 8px radius (`wwwroot/brand/logo.svg` is the standalone
-  lockup: mark + "JobHunt HQ" wordmark in ink).
+- **The mark (placeholder):** "JM" text in white bold on a rounded square
+  (corner radius ≈ 20% of the mark's size) filled with the accent `#0f5e8c`.
+  On the site it is 2.1rem with an 8px radius. `wwwroot/brand/logo.svg` is
+  the standalone lockup: placeholder JM mark + "JobMise" wordmark in ink.
+- **TODO:** replace the placeholder JM text mark with a designed JobMise
+  mark — do not invent one here; keep the current JM until a designed mark lands.
 - **Clear space:** at least the height of the "J" on all sides.
 - **Minimum size:** 16px for the mark alone (favicon territory).
 - **Don'ts:**

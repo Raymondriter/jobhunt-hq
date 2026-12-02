@@ -1,4 +1,18 @@
-# Brand clearance — "JobHunt HQ" (checked Nov 20, 2026, read-only)
+# Brand clearance
+
+## JobMise (chosen Dec 2, 2026)
+
+**JobMise** was chosen on Dec 2, 2026 after a USPTO knockout screen (no
+conflict found) and a domain check showing `.com` / `.ai` / `.app` unregistered
+at the time of screening. A paid trademark clearance (manual USPTO search +
+attorney opinion) is still recommended before any public launch. Nothing in
+this memo is a legal opinion.
+
+The prior working name and its clearance findings are kept below for history.
+
+---
+
+## Prior working name — "JobHunt HQ" (checked Nov 20, 2026, read-only)
 
 **Verdict: RISKY for a public brand launch.** Fine for a private/personal learning project. Nothing in this memo is a legal opinion; a manual USPTO search and, before any real spend, a trademark attorney's clearance opinion are the next verification steps.
 
@@ -27,4 +41,4 @@
 Plus "JobHunt" alone is saturated (a 100K+-download mobile app, Job-Hunt.org, multiple open-source trackers).
 
 ## Practical reading
-Public launch under this name invites confusion, search/Product Hunt collisions, and rebrand pressure. If the product goes public, pick a distinctive name that does not lead with "JobHunt", and screen it the same way (USPTO manual search, domains, handles, collisions) before spending on it.
+Public launch under this name invites confusion, search/Product Hunt collisions, and rebrand pressure. JobMise was chosen as the distinctive replacement (see top of this memo).
