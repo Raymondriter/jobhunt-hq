@@ -1,0 +1,14 @@
+@page
+@model JobHuntHQ.Areas.Identity.Pages.Account.ResendEmailConfirmationModel
+@{
+    ViewData["Title"] = "Email confirmation unavailable";
+}
+
+<h1>@ViewData["Title"]</h1>
+<p>
+    Email confirmation is not enabled on JobMise (no outbound email sender).
+    Contact the site owner if you need help with your account.
+</p>
+<p>
+    <a asp-page="./Login">Back to log in</a>
+</p>

@@ -1,0 +1,11 @@
+@{
+    // Manage pages (and any other Identity view that nests under this layout)
+    // inherit the main JobMise chrome — title, footer, and Privacy link.
+    Layout = "/Views/Shared/_Layout.cshtml";
+}
+
+@RenderBody()
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
