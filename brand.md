@@ -5,10 +5,13 @@ consistent with what's already on the site.
 
 ## Name & tagline
 
-- **Name:** JobMise (pronounced "job meez"), from *mise en place*
-- **Tagline:** *Everything in its place before you step in.*
-- **Supporting line (hero/pitch):** Track every application. Prepare with your own AI. Apply as yourself.
+- **Name:** JobMise
+- **Former name:** JobHunt HQ (being retired for public use)
+- **Picked:** Dec 2, 2026, 12:09 AM ET, by Raymond ("i thought we chose JobMise"). Domain purchase and any paid trademark clearance still need his separate OK.
+- **Tagline:** *Track every application. Prepare with your own AI. Apply as yourself.*
 - **Short line (footer/secondary):** Track every application, never miss a follow-up.
+
+JobMise (pronounced "job meez"), from *mise en place*.
 
 ## What JobMise is / is not
 
@@ -72,10 +75,12 @@ applying, not like a growth startup.
 
 ## Logo
 
-- **The mark:** "JM" in white bold on a rounded square (corner radius ≈ 20%
-  of the mark's size) filled with the accent `#0f5e8c`. On the site it is
-  2.1rem with an 8px radius (`wwwroot/brand/logo.svg` is the standalone
-  lockup: mark + "JobMise" wordmark in ink).
+- **The mark (placeholder):** "JM" text in white bold on a rounded square
+  (corner radius ≈ 20% of the mark's size) filled with the accent `#0f5e8c`.
+  On the site it is 2.1rem with an 8px radius. `wwwroot/brand/logo.svg` is
+  the standalone lockup: placeholder JM mark + "JobMise" wordmark in ink.
+- **TODO:** replace the placeholder JM text mark with a designed JobMise
+  mark — do not invent one here; keep the current JM until a designed mark lands.
 - **Clear space:** at least the height of the "J" on all sides.
 - **Minimum size:** 16px for the mark alone (favicon territory).
 - **Don'ts:**

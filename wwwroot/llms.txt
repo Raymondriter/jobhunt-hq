@@ -1,7 +1,7 @@
 # JobMise
 
 > A job application tracker that prepares and visualizes — and never submits for you.
-> Tagline: Everything in its place before you step in.
+> Tagline: Track every application. Prepare with your own AI. Apply as yourself.
 
 JobMise is a multi-user web app for running a job search as a pipeline:
 save postings, check each one against your own criteria, track it through

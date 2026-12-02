@@ -2,7 +2,7 @@
 
 [![Build, Test & Deploy Web App](https://github.com/Raymondriter/jobhunt-hq/actions/workflows/main_app-jobtracker-riter.yml/badge.svg)](https://github.com/Raymondriter/jobhunt-hq/actions/workflows/main_app-jobtracker-riter.yml)
 
-**Everything in its place before you step in.** Track every application. Prepare with your own AI. Apply as yourself.
+**Track every application. Prepare with your own AI. Apply as yourself.**
 
 JobMise is a production-hardened, multi-user ASP.NET Core (.NET 10 LTS) web application and bring-your-own-AI command center built from scratch on Azure's **\$0/month free tiers**.
 
