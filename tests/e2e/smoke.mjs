@@ -122,6 +122,8 @@ async function main() {
   // 1. Public landing page, demo video, dark mode toggle
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   assert((await page.locator('video source[src*="jobhunt-hq-demo.mp4"]').count()) === 1, 'Landing page missing demo video');
+  assert((await page.locator('video[preload="none"]').count()) === 1, 'Demo video should use preload=none');
+  assert((await page.locator('video[poster*="jobhunt-hq-demo-poster"]').count()) === 1, 'Demo video missing poster');
   await page.click('#theme-toggle');
   const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
   assert(theme === 'dark' || theme === 'light', `Theme toggle failed: ${theme}`);

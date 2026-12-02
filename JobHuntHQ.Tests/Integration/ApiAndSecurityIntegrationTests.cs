@@ -111,6 +111,18 @@ public class ApiAndSecurityIntegrationTests : IClassFixture<JobHuntWebFactory>
         // Never-submit invariant: no submit endpoint exists.
         var submitAttempt = await client.PostAsync("/api/v1/submit", null);
         Assert.Equal(HttpStatusCode.NotFound, submitAttempt.StatusCode);
+
+        // Home demo video stays off the wire until play: poster + preload=none.
+        var home = await client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, home.StatusCode);
+        var homeHtml = await home.Content.ReadAsStringAsync();
+        Assert.Contains("preload=\"none\"", homeHtml);
+        Assert.Contains("jobhunt-hq-demo-poster.webp", homeHtml);
+        Assert.DoesNotContain("autoplay", homeHtml, StringComparison.OrdinalIgnoreCase);
+
+        var poster = await client.GetAsync("/media/jobhunt-hq-demo-poster.webp");
+        Assert.Equal(HttpStatusCode.OK, poster.StatusCode);
+        Assert.Contains("max-age=31536000", poster.Headers.CacheControl?.ToString() ?? "");
     }
 
     [Fact]
