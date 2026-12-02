@@ -31,6 +31,15 @@ public class InterviewWorkspaceViewModel
     /// <summary>Human-readable max size (e.g. "125").</summary>
     public string MaxRecordingMegabytesDisplay { get; set; } = "125";
 
+    /// <summary>Total bytes of interview recordings already stored for the current user.</summary>
+    public long RecordingBytesUsed { get; set; }
+
+    /// <summary>Configured per-user total recording cap, in bytes (default 250 MB).</summary>
+    public long MaxRecordingBytesPerUser { get; set; } = Services.BlobStorageOptions.DefaultMaxRecordingBytesPerUser;
+
+    /// <summary>Human-readable usage line, e.g. "12 of 250 MB used".</summary>
+    public string RecordingUsageDisplay { get; set; } = "0 of 250 MB used";
+
     /// <summary>Consent text shown at upload (JOBHUNT-15).</summary>
     public string RecordingConsentText { get; set; } = InterviewRecording.ConsentVersions.V1Text;
 

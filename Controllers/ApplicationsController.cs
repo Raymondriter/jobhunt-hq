@@ -1003,7 +1003,17 @@ public class ApplicationsController : Controller
             return RedirectToAction(nameof(Interview), new { id, focusRoundId = roundId });
         }
 
-        var safeName = RecordingUploadValidator.SanitizeFileName(file!.FileName);
+        // Per-user total cap (default 250 MB). SizeBytes already stored on each row —
+        // deleting or purging a recording frees space automatically.
+        var usedBytes = await GetRecordingBytesUsedAsync(CurrentUserId);
+        var quotaError = _recordingValidator.ValidateUserQuota(usedBytes, file!.Length);
+        if (quotaError is not null)
+        {
+            TempData["RecordingError"] = quotaError;
+            return RedirectToAction(nameof(Interview), new { id, focusRoundId = roundId });
+        }
+
+        var safeName = RecordingUploadValidator.SanitizeFileName(file.FileName);
         var extension = Path.GetExtension(safeName);
         if (string.IsNullOrWhiteSpace(extension) || !InterviewRecording.AllowedExtensions.Contains(extension))
         {
@@ -1119,6 +1129,15 @@ public class ApplicationsController : Controller
         TempData["StatusMessage"] = $"Deleted recording \"{recording.FileName}\".";
         return RedirectToAction(nameof(Interview), new { id, focusRoundId });
     }
+
+    /// <summary>
+    /// Sum of stored recording sizes for one user. Scoped by UserId so tenants
+    /// never share quota. Deleting/purging rows frees this space.
+    /// </summary>
+    private async Task<long> GetRecordingBytesUsedAsync(string userId) =>
+        await _context.InterviewRecordings
+            .Where(r => r.UserId == userId)
+            .SumAsync(r => (long?)r.SizeBytes) ?? 0L;
 
     private async Task DeleteRecordingBlobsForApplicationAsync(int applicationId)
     {
@@ -1267,6 +1286,8 @@ public class ApplicationsController : Controller
             .GroupBy(r => r.InterviewRoundId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
+        var recordingBytesUsed = await GetRecordingBytesUsedAsync(CurrentUserId);
+
         return new InterviewWorkspaceViewModel
         {
             Application = application,
@@ -1278,6 +1299,9 @@ public class ApplicationsController : Controller
             RecordingsByRoundId = recordingsByRound,
             MaxRecordingBytes = _recordingValidator.MaxRecordingBytes,
             MaxRecordingMegabytesDisplay = _recordingValidator.MaxRecordingMegabytesDisplay,
+            RecordingBytesUsed = recordingBytesUsed,
+            MaxRecordingBytesPerUser = _recordingValidator.MaxRecordingBytesPerUser,
+            RecordingUsageDisplay = _recordingValidator.FormatUserUsageDisplay(recordingBytesUsed),
             RecordingConsentText = InterviewRecording.ConsentVersions.V1Text,
             FocusRound = packet.FocusRound,
             EditingRound = editingRound,

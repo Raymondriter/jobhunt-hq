@@ -7,8 +7,14 @@ namespace JobHuntHQ.Tests.Unit;
 
 public class RecordingUploadValidatorTests
 {
-    private static RecordingUploadValidator CreateValidator(long maxBytes = 125L * 1024 * 1024) =>
-        new(Options.Create(new BlobStorageOptions { MaxRecordingBytes = maxBytes }));
+    private static RecordingUploadValidator CreateValidator(
+        long maxBytes = 125L * 1024 * 1024,
+        long maxBytesPerUser = 250L * 1024 * 1024) =>
+        new(Options.Create(new BlobStorageOptions
+        {
+            MaxRecordingBytes = maxBytes,
+            MaxRecordingBytesPerUser = maxBytesPerUser
+        }));
 
     private static IFormFile FakeFile(string name, string contentType, long length)
     {
