@@ -92,7 +92,12 @@
     <span class="metrics-sep" aria-hidden="true">&middot;</span>
     <span><strong>@Model.ActiveApplicationsCount</strong> active in pipeline</span>
     <span class="metrics-sep" aria-hidden="true">&middot;</span>
-    <span><strong>@Model.DueSoon.Count</strong> follow-up@(Model.DueSoon.Count == 1 ? "" : "s") due within 7 days</span>
+    <span><strong>@Model.DueSoon.Count</strong> follow-up@(Model.DueSoon.Count == 1 ? "" : "s") overdue or due within 48 hours</span>
+    @if (Model.DigestInterviews.Count > 0)
+    {
+        <span class="metrics-sep" aria-hidden="true">&middot;</span>
+        <span><strong>@Model.DigestInterviews.Count</strong> interview@(Model.DigestInterviews.Count == 1 ? "" : "s") in the next 48 hours</span>
+    }
     @if (Model.ResponseRatePercent.HasValue)
     {
         <span class="metrics-sep" aria-hidden="true">&middot;</span>
@@ -227,19 +232,49 @@
     </section>
 }
 
-<section class="dashboard-section">
+<section class="dashboard-section" aria-label="Daily digest reminders">
     <div class="section-heading">
-        <h2>Overdue and upcoming follow-ups</h2>
+        <h2>Daily reminders (48 hours)</h2>
         @if (Model.DueSoon.Count > 0)
         {
             <a class="link-subtle" asp-controller="Applications" asp-action="Index" asp-route-dueFilter="due-soon">View all in Applications &rarr;</a>
         }
     </div>
-    @if (Model.DueSoon.Count == 0)
+    <p class="page-note">In-app digest for overdue follow-ups, actions due within 48 hours, and interviews in that window. Optional email is off by default.</p>
+    @if (Model.DigestInterviews.Count > 0)
     {
-        <p class="empty-note">No overdue follow-ups or actions due in the next 7 days.</p>
+        <div class="table-scroll" style="margin-bottom: 1rem;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Scheduled</th>
+                        <th>Company &amp; role</th>
+                        <th>Round</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.DigestInterviews)
+                    {
+                        var app = r.JobApplication!;
+                        <tr>
+                            <td class="due-soon">@(r.ScheduledLocal?.ToString("yyyy-MM-dd HH:mm") ?? "Time TBD") @r.TimeZoneLabel</td>
+                            <td><a asp-controller="Applications" asp-action="Interview" asp-route-id="@app.Id" asp-route-focusRoundId="@r.Id"><strong>@app.Company</strong> — @app.RoleTitle</a></td>
+                            <td><span class="status-pill status-pill-interview">Round @r.RoundNumber</span> @r.RoundType</td>
+                            <td class="row-actions">
+                                <a class="button button-secondary button-small" asp-controller="Applications" asp-action="Interview" asp-route-id="@app.Id" asp-route-live="true" asp-route-focusRoundId="@r.Id">Live cheat sheet</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
-    else
+    @if (Model.DueSoon.Count == 0 && Model.DigestInterviews.Count == 0)
+    {
+        <p class="empty-note">No overdue follow-ups, actions due, or interviews in the next 48 hours.</p>
+    }
+    else if (Model.DueSoon.Count > 0)
     {
         <div class="table-scroll">
             <table class="data-table">
