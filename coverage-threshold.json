@@ -1,0 +1,5 @@
+{
+  "_comment": "Coverage floor enforced by scripts/check_coverage.py in CI. Baseline re-measured 2026-12-02 after merging 41eb233 (Interview Vault) into this branch: line 30.24%, branch 23.92% (hand-written code only, see coverage.runsettings). Floors sit ~0.5 points below baseline. Only ever raise them (ratchet) - see docs/coverage-gate.md.",
+  "line": 29.7,
+  "branch": 23.4
+}
