@@ -133,6 +133,9 @@ public class JobApplication
 
     public List<InterviewRound> InterviewRounds { get; set; } = new();
 
+    /// <summary>Interview Vault recordings attached to rounds on this application (M6).</summary>
+    public List<InterviewRecording> InterviewRecordings { get; set; } = new();
+
     public DateTime CreatedUtc { get; set; }
 
     public DateTime UpdatedUtc { get; set; }

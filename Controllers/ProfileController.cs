@@ -544,6 +544,7 @@ public class ProfileController : Controller
         var profile = await FindMineAsync();
         var applications = await _context.JobApplications
             .Include(a => a.InterviewRounds)
+            .Include(a => a.InterviewRecordings)
             .Where(a => a.UserId == CurrentUserId)
             .OrderBy(a => a.Id)
             .ToListAsync();

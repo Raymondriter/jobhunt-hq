@@ -6,6 +6,7 @@
     var app = Model.Application;
     var focus = Model.FocusRound;
     var editRound = Model.EditingRound;
+    var recordingError = TempData["RecordingError"] as string;
     ViewData["Title"] = Model.LiveMode
         ? $"Live Cheat Sheet — {app.Company}"
         : $"Interview Prep — {app.Company}";
@@ -344,6 +345,70 @@ else
                         {
                             <p class="notes-block" style="margin: 0.35rem 0 0; font-size: 0.93rem;"><strong>Questions to ask:</strong> @r.QuestionsToAsk</p>
                         }
+
+                        @if (!r.Completed)
+                        {
+                            <details class="packet-preview-details" open>
+                                <summary><strong>Pre-flight checklist (before you hit Record)</strong></summary>
+                                <p class="page-note" style="margin: 0.4rem 0 0.55rem;">
+                                    Spike JOBHUNT-8 found system-audio-only capture (mic off) dropped the candidate side. Confirm these <em>before</em> the interview — not after.
+                                </p>
+                                <ul class="check-list" style="margin: 0;">
+                                    <li class="check-present"><span class="check-mark" aria-hidden="true">☐</span> <strong>Mic on</strong> — your voice must be captured (not system audio alone).</li>
+                                    <li class="check-present"><span class="check-mark" aria-hidden="true">☐</span> <strong>System audio captured</strong> — interviewer / meeting audio is included in the recording.</li>
+                                    <li class="check-present"><span class="check-mark" aria-hidden="true">☐</span> <strong>Disk space</strong> — enough free space for a ~1–2 hour capture (then shrink before upload).</li>
+                                </ul>
+                            </details>
+                        }
+
+                        @{
+                            Model.RecordingsByRoundId.TryGetValue(r.Id, out var roundRecordings);
+                            roundRecordings ??= new List<InterviewRecording>();
+                        }
+                        <details class="packet-preview-details" @(roundRecordings.Count > 0 || (!string.IsNullOrEmpty(recordingError) && focus?.Id == r.Id) ? "open" : "")>
+                            <summary><strong>Interview recording@(roundRecordings.Count > 0 ? $" ({roundRecordings.Count})" : "")</strong></summary>
+                            <p class="page-note" style="margin: 0.4rem 0 0.55rem;">
+                                Upload a shrunk recording (max <strong>@Model.MaxRecordingMegabytesDisplay MB</strong>). Do not upload raw multi‑GB captures — shrink first (CRF 28–31). No server-side transcoding on this tier.
+                            </p>
+                            @if (!string.IsNullOrEmpty(recordingError) && (focus?.Id == r.Id || Model.Rounds.Count == 1))
+                            {
+                                <div class="flash-banner flash-banner-warn" role="alert" style="margin-bottom: 0.65rem;">@recordingError</div>
+                            }
+                            @if (roundRecordings.Count > 0)
+                            {
+                                <ul style="list-style: none; padding: 0; margin: 0 0 0.75rem;">
+                                    @foreach (var rec in roundRecordings)
+                                    {
+                                        var sizeMb = rec.SizeBytes / (1024.0 * 1024.0);
+                                        <li style="display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; padding: 0.35rem 0; border-top: 1px solid var(--line);">
+                                            <strong>@rec.FileName</strong>
+                                            <span class="file-meta">@sizeMb.ToString("0.0") MB · uploaded @rec.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</span>
+                                            <span class="row-actions">
+                                                <a asp-action="DownloadInterviewRecording" asp-route-id="@app.Id" asp-route-recordingId="@rec.Id">Download</a>
+                                                <form asp-action="DeleteInterviewRecording" asp-route-id="@app.Id" method="post" style="display:inline;">
+                                                    <input type="hidden" name="recordingId" value="@rec.Id" />
+                                                    <button type="submit" class="link-button" onclick="return confirm('Delete this recording permanently?');">Delete</button>
+                                                </form>
+                                            </span>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            <form asp-action="UploadInterviewRecording" asp-route-id="@app.Id" method="post" enctype="multipart/form-data" class="workspace-form">
+                                <input type="hidden" name="roundId" value="@r.Id" />
+                                <div class="form-row">
+                                    <label for="recording-file-@r.Id">Recording file (.mp4, .webm, .mov, .m4a, .wav, .mp3)</label>
+                                    <input type="file" id="recording-file-@r.Id" name="file" accept=".mp4,.webm,.mov,.m4a,.wav,.mp3,video/mp4,video/webm,video/quicktime,audio/*" />
+                                </div>
+                                <label class="board-toggle-label" style="margin: 0.5rem 0 0.65rem; align-items: flex-start; gap: 0.55rem;">
+                                    <input type="checkbox" name="consentAccepted" value="true" style="margin-top: 0.2rem;" required />
+                                    <span style="font-size: 0.9rem; line-height: 1.35;">@Model.RecordingConsentText</span>
+                                </label>
+                                <div class="button-row">
+                                    <button type="submit" class="button button-small">Upload recording</button>
+                                </div>
+                            </form>
+                        </details>
 
                         <details class="packet-preview-details" @(r.Completed || !string.IsNullOrWhiteSpace(r.DebriefNotes) ? "open" : "")>
                             <summary><strong>Debrief &amp; post-call follow-up@(string.IsNullOrWhiteSpace(r.DebriefNotes) ? "" : " (saved)")</strong></summary>

@@ -37,6 +37,7 @@ jobs:
           ASPNETCORE_URLS=http://127.0.0.1:5229 \
           ConnectionStrings__DefaultConnection="Data Source=${TMP_E2E}/e2e.db" \
           BlobStorage__LocalFolder="${TMP_E2E}/resumes" \
+          BlobStorage__LocalRecordingsFolder="${TMP_E2E}/recordings" \
           dotnet bin/Release/net10.0/JobHuntHQ.dll > "${TMP_E2E}/app.log" 2>&1 &
           APP_PID=$!
           for i in $(seq 1 30); do
