@@ -1,3 +1,4 @@
+using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Microsoft.Extensions.Options;
@@ -42,7 +43,16 @@ public class RecordingStorageService : IRecordingStorageService
         // Private container (no public access) — files are only ever served
         // back through this app after an ownership check. Create lazily so we
         // do not require a separate Azure portal step when the MI has rights.
-        await container.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+        try
+        {
+            await container.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+        }
+        catch (RequestFailedException ex) when (ex.Status is 403 or 404 or 409)
+        {
+            // 403: MI cannot create containers — fall through and try the upload
+            // (container may already exist). 404/409: rare account/container races.
+            // If the container is truly missing, UploadAsync below surfaces a clear error.
+        }
 
         var blob = container.GetBlobClient(blobName);
         await blob.UploadAsync(content, new BlobUploadOptions
@@ -54,19 +64,34 @@ public class RecordingStorageService : IRecordingStorageService
     public async Task<Stream?> DownloadAsync(string blobName, CancellationToken cancellationToken = default)
     {
         var blob = Container.GetBlobClient(blobName);
-        if (!await blob.ExistsAsync(cancellationToken))
+        try
         {
+            if (!await blob.ExistsAsync(cancellationToken))
+            {
+                return null;
+            }
+
+            var download = await blob.DownloadStreamingAsync(cancellationToken: cancellationToken);
+            return download.Value.Content;
+        }
+        catch (RequestFailedException ex) when (ex.Status is 404)
+        {
+            // Container or blob missing — treat as not found for the caller.
             return null;
         }
-
-        var download = await blob.DownloadStreamingAsync(cancellationToken: cancellationToken);
-        return download.Value.Content;
     }
 
     public async Task DeleteAsync(string blobName, CancellationToken cancellationToken = default)
     {
-        await Container.GetBlobClient(blobName)
-            .DeleteIfExistsAsync(DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: cancellationToken);
+        try
+        {
+            await Container.GetBlobClient(blobName)
+                .DeleteIfExistsAsync(DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: cancellationToken);
+        }
+        catch (RequestFailedException ex) when (ex.Status is 404)
+        {
+            // Container missing — nothing to delete.
+        }
     }
 }
 
@@ -80,12 +105,30 @@ public class LocalRecordingStorageService : IRecordingStorageService
 
     public LocalRecordingStorageService(string rootFolder)
     {
-        _rootFolder = Path.GetFullPath(rootFolder);
+        // Trailing separator prevents "/recordings" matching "/recordings-evil/...".
+        var full = Path.GetFullPath(rootFolder);
+        _rootFolder = full.EndsWith(Path.DirectorySeparatorChar)
+            ? full
+            : full + Path.DirectorySeparatorChar;
     }
 
     private string ResolveSafePath(string blobName)
     {
+        if (string.IsNullOrWhiteSpace(blobName)
+            || blobName.Contains("..", StringComparison.Ordinal)
+            || blobName.Contains(':')
+            || blobName.StartsWith('/')
+            || blobName.StartsWith('\\'))
+        {
+            throw new InvalidOperationException("Invalid blob path.");
+        }
+
         var normalized = blobName.Replace('\\', '/').TrimStart('/');
+        if (normalized.Split('/', StringSplitOptions.RemoveEmptyEntries).Any(s => s is "." or ".."))
+        {
+            throw new InvalidOperationException("Invalid blob path.");
+        }
+
         var fullPath = Path.GetFullPath(Path.Combine(_rootFolder, normalized));
         if (!fullPath.StartsWith(_rootFolder, StringComparison.Ordinal))
         {

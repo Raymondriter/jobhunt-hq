@@ -12,6 +12,9 @@ public class BlobStorageOptions
     /// <summary>Default max size for one interview recording (~125 MB). Spike JOBHUNT-8 landed ~105 MB at CRF 28.</summary>
     public const long DefaultMaxRecordingBytes = 125L * 1024 * 1024;
 
+    /// <summary>HTTP request ceiling for recording uploads (max file + multipart overhead).</summary>
+    public const long MaxRecordingRequestBytes = DefaultMaxRecordingBytes + (5L * 1024 * 1024);
+
     public string ServiceUri { get; set; } = string.Empty;
 
     public string ContainerName { get; set; } = "resumes";

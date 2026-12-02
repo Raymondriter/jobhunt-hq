@@ -31,8 +31,8 @@ public class InterviewWorkspaceViewModel
     /// <summary>Human-readable max size (e.g. "125").</summary>
     public string MaxRecordingMegabytesDisplay { get; set; } = "125";
 
-    /// <summary>PLACEHOLDER consent text shown at upload (JOBHUNT-15).</summary>
-    public string RecordingConsentText { get; set; } = InterviewRecording.ConsentVersions.PlaceholderV1Text;
+    /// <summary>Consent text shown at upload (JOBHUNT-15).</summary>
+    public string RecordingConsentText { get; set; } = InterviewRecording.ConsentVersions.V1Text;
 
     /// <summary>The active/upcoming round (or the latest round if all are completed).</summary>
     public InterviewRound? FocusRound { get; set; }

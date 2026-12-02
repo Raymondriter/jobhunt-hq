@@ -1,3 +1,4 @@
+using System.Text;
 using JobHuntHQ.Models;
 using Microsoft.Extensions.Options;
 
@@ -9,6 +10,8 @@ namespace JobHuntHQ.Services;
 /// </summary>
 public class RecordingUploadValidator
 {
+    public const int MaxFileNameLength = 260;
+
     private readonly BlobStorageOptions _options;
 
     public RecordingUploadValidator(IOptions<BlobStorageOptions> options)
@@ -26,7 +29,7 @@ public class RecordingUploadValidator
     {
         if (!consentAccepted)
         {
-            return "Confirm the recording consent checkbox before uploading. (Placeholder wording — JOBHUNT-15.)";
+            return "Confirm the recording consent checkbox before uploading.";
         }
 
         if (file == null || file.Length == 0)
@@ -40,12 +43,8 @@ public class RecordingUploadValidator
             return $"That file type is not supported. Upload one of: {string.Join(", ", InterviewRecording.AllowedExtensions.OrderBy(x => x))}.";
         }
 
-        var contentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType;
-        var contentTypeOk = InterviewRecording.AllowedContentTypes.Contains(contentType);
-        // Reject clearly wrong types even when the extension looks fine (e.g. .mp4 named text/plain).
-        if (!contentTypeOk
-            && !contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase)
-            && !contentType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase))
+        var contentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType.Trim();
+        if (!InterviewRecording.AllowedContentTypes.Contains(contentType))
         {
             return $"That file type ({contentType}) is not supported. Shrink and re-export as MP4/WebM/MOV (or M4A/WAV/MP3 for audio) first.";
         }
@@ -58,13 +57,44 @@ public class RecordingUploadValidator
         return null;
     }
 
+    /// <summary>
+    /// Sanitizes a user-supplied file name for display and Content-Disposition.
+    /// Strips path segments, control characters, and caps length.
+    /// </summary>
     public static string SanitizeFileName(string fileName)
     {
-        var name = Path.GetFileName(fileName);
-        foreach (var c in Path.GetInvalidFileNameChars())
+        var name = Path.GetFileName(fileName.Replace('\\', '/'));
+        if (string.IsNullOrWhiteSpace(name))
         {
-            name = name.Replace(c, '_');
+            return "recording.bin";
         }
-        return string.IsNullOrWhiteSpace(name) ? "recording.bin" : name;
+
+        var cleaned = new StringBuilder(name.Length);
+        foreach (var c in name)
+        {
+            if (char.IsControl(c) || c == '"' || c == '\'' || Path.GetInvalidFileNameChars().Contains(c))
+            {
+                cleaned.Append('_');
+            }
+            else
+            {
+                cleaned.Append(c);
+            }
+        }
+
+        var result = cleaned.ToString().Trim('.', ' ');
+        if (string.IsNullOrWhiteSpace(result))
+        {
+            return "recording.bin";
+        }
+
+        if (result.Length > MaxFileNameLength)
+        {
+            var ext = Path.GetExtension(result);
+            var stemLen = Math.Max(1, MaxFileNameLength - ext.Length);
+            result = result[..stemLen] + ext;
+        }
+
+        return result;
     }
 }

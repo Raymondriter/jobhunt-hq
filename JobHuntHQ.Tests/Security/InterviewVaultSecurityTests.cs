@@ -82,7 +82,7 @@ public class InterviewVaultSecurityTests
                     ContentType = "video/mp4",
                     SizeBytes = 5,
                     ConsentAcceptedUtc = DateTime.UtcNow,
-                    ConsentTextVersion = InterviewRecording.ConsentVersions.PlaceholderV1,
+                    ConsentTextVersion = InterviewRecording.ConsentVersions.V1,
                     CreatedUtc = DateTime.UtcNow
                 },
                 new InterviewRecording
@@ -95,7 +95,7 @@ public class InterviewVaultSecurityTests
                     ContentType = "video/mp4",
                     SizeBytes = 5,
                     ConsentAcceptedUtc = DateTime.UtcNow,
-                    ConsentTextVersion = InterviewRecording.ConsentVersions.PlaceholderV1,
+                    ConsentTextVersion = InterviewRecording.ConsentVersions.V1,
                     CreatedUtc = DateTime.UtcNow
                 });
             await db.SaveChangesAsync();
@@ -160,7 +160,7 @@ public class InterviewVaultSecurityTests
                 ContentType = "video/mp4",
                 SizeBytes = 100,
                 ConsentAcceptedUtc = DateTime.UtcNow,
-                ConsentTextVersion = InterviewRecording.ConsentVersions.PlaceholderV1,
+                ConsentTextVersion = InterviewRecording.ConsentVersions.V1,
                 CreatedUtc = DateTime.UtcNow
             };
             db.InterviewRecordings.Add(recording);

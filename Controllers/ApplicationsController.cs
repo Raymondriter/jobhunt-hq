@@ -974,8 +974,8 @@ public class ApplicationsController : Controller
     // POST: Applications/UploadInterviewRecording/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [RequestSizeLimit(140L * 1024 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 140L * 1024 * 1024)]
+    [RequestSizeLimit(BlobStorageOptions.MaxRecordingRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = BlobStorageOptions.MaxRecordingRequestBytes)]
     public async Task<IActionResult> UploadInterviewRecording(
         int id,
         int roundId,
@@ -988,7 +988,7 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
-        var round = application.InterviewRounds.FirstOrDefault(r => r.Id == roundId);
+        var round = application.InterviewRounds.FirstOrDefault(r => r.Id == roundId && r.UserId == CurrentUserId);
         if (round is null)
         {
             return NotFound();
@@ -1003,19 +1003,29 @@ public class ApplicationsController : Controller
 
         var safeName = RecordingUploadValidator.SanitizeFileName(file!.FileName);
         var extension = Path.GetExtension(safeName);
-        if (string.IsNullOrWhiteSpace(extension))
+        if (string.IsNullOrWhiteSpace(extension) || !InterviewRecording.AllowedExtensions.Contains(extension))
         {
-            extension = ".bin";
+            TempData["RecordingError"] = "That file type is not supported.";
+            return RedirectToAction(nameof(Interview), new { id, focusRoundId = roundId });
         }
 
-        var contentType = string.IsNullOrWhiteSpace(file.ContentType)
-            ? "application/octet-stream"
-            : file.ContentType;
-        var blobName = $"{CurrentUserId}/{application.Id}/{round.Id}/{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+        extension = extension.ToLowerInvariant();
+        // Never store or serve the client-reported Content-Type — canonicalize from extension.
+        var contentType = InterviewRecording.CanonicalContentType(extension);
+        var blobName = $"{CurrentUserId}/{application.Id}/{round.Id}/{Guid.NewGuid():N}{extension}";
 
-        await using (var stream = file.OpenReadStream())
+        try
         {
-            await _recordingStorage.UploadAsync(blobName, stream, contentType);
+            await using (var stream = file.OpenReadStream())
+            {
+                await _recordingStorage.UploadAsync(blobName, stream, contentType);
+            }
+        }
+        catch (Exception)
+        {
+            TempData["RecordingError"] =
+                "Could not store that recording. If this keeps happening, the private recordings container may be missing or inaccessible — ask an admin to create a private \"recordings\" container on the storage account.";
+            return RedirectToAction(nameof(Interview), new { id, focusRoundId = roundId });
         }
 
         var recording = new InterviewRecording
@@ -1028,12 +1038,21 @@ public class ApplicationsController : Controller
             ContentType = contentType,
             SizeBytes = file.Length,
             ConsentAcceptedUtc = DateTime.UtcNow,
-            ConsentTextVersion = InterviewRecording.ConsentVersions.PlaceholderV1,
+            ConsentTextVersion = InterviewRecording.ConsentVersions.V1,
             CreatedUtc = DateTime.UtcNow
         };
         _context.InterviewRecordings.Add(recording);
         application.UpdatedUtc = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            // Avoid orphaning the blob if the DB write fails after a successful upload.
+            try { await _recordingStorage.DeleteAsync(blobName); } catch { /* best-effort */ }
+            throw;
+        }
 
         TempData["StatusMessage"] = $"Uploaded recording \"{recording.FileName}\" for Round {round.RoundNumber} ({round.RoundType}).";
         return RedirectToAction(nameof(Interview), new { id, focusRoundId = roundId });
@@ -1063,7 +1082,10 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
-        return File(stream, recording.ContentType, recording.FileName);
+        // Re-sanitize for Content-Disposition; never serve a client-tainted Content-Type.
+        var downloadName = RecordingUploadValidator.SanitizeFileName(recording.FileName);
+        var contentType = InterviewRecording.CanonicalContentType(Path.GetExtension(downloadName));
+        return File(stream, contentType, downloadName);
     }
 
     // POST: Applications/DeleteInterviewRecording/5
@@ -1254,7 +1276,7 @@ public class ApplicationsController : Controller
             RecordingsByRoundId = recordingsByRound,
             MaxRecordingBytes = _recordingValidator.MaxRecordingBytes,
             MaxRecordingMegabytesDisplay = _recordingValidator.MaxRecordingMegabytesDisplay,
-            RecordingConsentText = InterviewRecording.ConsentVersions.PlaceholderV1Text,
+            RecordingConsentText = InterviewRecording.ConsentVersions.V1Text,
             FocusRound = packet.FocusRound,
             EditingRound = editingRound,
             NextRoundNumber = nextRoundNum,

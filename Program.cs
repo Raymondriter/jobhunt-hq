@@ -106,11 +106,14 @@ else
 
 builder.Services.AddScoped<RecordingUploadValidator>();
 
-// Allow interview recording uploads up to MaxRecordingBytes (+ small multipart overhead).
+// Allow interview recording uploads up to MaxRecordingBytes (+ multipart overhead).
+// Action [RequestSizeLimit] uses MaxRecordingRequestBytes; keep FormOptions/Kestrel in sync.
 var configuredMaxRecording = builder.Configuration.GetValue<long?>(
     $"{BlobStorageOptions.SectionName}:{nameof(BlobStorageOptions.MaxRecordingBytes)}")
     ?? BlobStorageOptions.DefaultMaxRecordingBytes;
-var uploadCeiling = Math.Max(configuredMaxRecording + (2L * 1024 * 1024), 32L * 1024 * 1024);
+var uploadCeiling = Math.Max(
+    configuredMaxRecording + (5L * 1024 * 1024),
+    BlobStorageOptions.MaxRecordingRequestBytes);
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = uploadCeiling;
