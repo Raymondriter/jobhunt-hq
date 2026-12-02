@@ -1,6 +1,6 @@
 # JobHuntHQ.Functions
 
-The serverless half of JobHunt HQ (M3): a single timer-triggered Azure
+The serverless half of JobMise (M3): a single timer-triggered Azure
 Function that emails every user their due follow-ups once a day.
 
 ## What it does
@@ -12,7 +12,7 @@ statuses — Rejected, Ghosted, Withdrawn — are excluded), groups them by
 user, and sends each user one digest email via **Azure Communication
 Services Email**:
 
-- Subject: `JobHunt HQ — N follow-up(s) due this week`
+- Subject: `JobMise — N follow-up(s) due this week`
 - Plain-text and simple HTML bodies listing company, role, next action, and
   due date, with overdue items flagged **OVERDUE**.
 - If nothing is due, nothing is sent. One user's send failure is logged and

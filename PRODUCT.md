@@ -1,10 +1,10 @@
-# JobHunt HQ product brief
+# JobMise product brief
 
 ## Who would use it?
 
 Start with one person like Raymond, a software developer looking for remote work who already uses AI and wants to delegate parts of a search. At the end of a workday they want to know which roles their AI applied for, what it sent, and where a decision from them could move things forward.
 
-Keep JobHunt HQ as the working brand. The customer promise to test is **“Your AI prepares the application. You review the packet and give the final go for each posting.”** The tracker exists today. The preparation and review workflow is planned in [JOBHUNT-5](https://rpr2998.atlassian.net/browse/JOBHUNT-5).
+**JobMise** is the working brand (from *mise en place*: everything prepped before you step in). The customer promise to test is **“Your AI prepares the application. You review the packet and give the final go for each posting.”** JobMise preps and tracks — it never applies for you. The tracker exists today. The preparation and review workflow is planned in [JOBHUNT-5](https://rpr2998.atlassian.net/browse/JOBHUNT-5).
 
 ## The first thing to show someone
 

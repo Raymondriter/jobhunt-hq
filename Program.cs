@@ -278,7 +278,7 @@ app.MapGet("/api/v1/openapi.json", (HttpContext ctx) =>
         openapi = "3.0.3",
         info = new
         {
-            title = "JobHunt HQ API",
+            title = "JobMise API",
             version = "1.0.0",
             description = "Bring-your-own-AI job search API. Read, fit-check, prepare packets, and sync outcomes idempotently. Never auto-submits applications."
         },

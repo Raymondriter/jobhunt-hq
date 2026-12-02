@@ -23,7 +23,7 @@ public sealed class ParsedEmailResult
 /// <summary>
 /// Pure deterministic, zero-cost ($0) ATS &amp; interview email parser.
 /// Lets any user paste a confirmation, rejection, or Microsoft Teams / Zoom /
-/// Ashby interview email directly into JobHunt HQ without needing Gmail OAuth
+/// Ashby interview email directly into JobMise without needing Gmail OAuth
 /// verification or any paid AI API.
 /// </summary>
 public static class EmailParserService

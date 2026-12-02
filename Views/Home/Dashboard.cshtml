@@ -50,7 +50,7 @@
                 <span class="step-indicator" aria-hidden="true">@(Model.HasResumeVersion ? "✓" : "2")</span>
                 <div class="step-body">
                     <strong>Add a resume version @(Model.HasResumeVersion && !Model.HasUploadedResumePdf ? "(upload PDF optional)" : "")</strong>
-                    <p>Upload your resume PDF so JobHunt HQ can embed its extracted text directly inside your AI packets.</p>
+                    <p>Upload your resume PDF so JobMise can embed its extracted text directly inside your AI packets.</p>
                 </div>
                 <a class="button @(Model.HasResumeVersion ? "button-secondary" : "") button-small" asp-controller="Resumes" asp-action="Index">
                     @(Model.HasResumeVersion ? "Manage resumes" : "Add resume")

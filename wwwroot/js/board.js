@@ -1,4 +1,4 @@
-// JobHunt HQ — pipeline board interactions (phase 3).
+// JobMise — pipeline board interactions (phase 3).
 //
 // Two ways to move a card, one endpoint: drag-and-drop, and the status
 // <select> on each card (the keyboard / screen-reader path — it performs

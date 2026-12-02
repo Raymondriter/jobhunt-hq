@@ -7,7 +7,7 @@ context: |
   Test: dotnet test JobHuntHQ.Tests/JobHuntHQ.Tests.csproj --configuration Release
   Inferred from: JobHuntHQ.csproj, JobHuntHQ.Tests/JobHuntHQ.Tests.csproj, README.md, brand.md, PRODUCT.md
   Hard invariants:
-    - Never-submit rule: JobHunt HQ never submits applications, never logs into job boards/ATS as the user, and has no /api/v1 submit endpoint ever.
+    - Never-submit rule: JobMise never submits applications, never logs into job boards/ATS as the user, and has no /api/v1 submit endpoint ever.
     - Privacy & tenant isolation: Every query is scoped to UserId; cross-tenant access returns 404/401/403; personal tracker rows live only in gitignored App_Data/ or the database (never committed to git).
     - Cost guardrail: Keep hosting at $0/month on Azure App Service F1 + Azure SQL Serverless Free Offer (AutoPause) + Functions Consumption + public GitHub Actions; zero server-hosted LLM billing.
   Jira: JOBHUNT on rpr2998.atlassian.net. Name changes <jobhunt-N>-short-name (lowercase key) and set x-jiraKey: JOBHUNT-N in the change's .openspec.yaml. Jira updates go through OpenRig approval drafts (see ~/Developer/Dev/OpenRig/CULTURE.md); never write to Jira directly.

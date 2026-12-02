@@ -1,4 +1,4 @@
-# JobHunt HQ — public API + MCP server design
+# JobMise — public API + MCP server design
 
 **Status:** design only. No API code exists yet; this document is the plan a
 future milestone builds from. It exists so the API's most important property
@@ -21,7 +21,7 @@ JSON shape this API reuses rather than reinventing.
    user's credentials for a job board or ATS. If a request needs one of
    those, the answer is the AI packet — a document the user hands to their
    own AI, which stops before submission.
-2. **The user's own AI is the client we design for.** JobHunt HQ's users run
+2. **The user's own AI is the client we design for.** JobMise's users run
    their job search with a personal AI assistant. The API exists so that
    assistant can read the pipeline, add postings, run fit checks, and fetch
    packets — under the user's own token, with the user able to see and
@@ -99,7 +99,7 @@ bring-your-own-AI case, which is the product's actual shape.
 - **Kill switches:** per-token revoke (user), per-user disable (operator),
   and a global API feature flag for incidents.
 - Bulk-creation pattern detection on `postings:write` (e.g. hundreds of
-  postings an hour) throttles first and flags for review — JobHunt HQ is a
+  postings an hour) throttles first and flags for review — JobMise is a
   preparation tool for one person's search, not a firehose.
 
 ## 5. REST surface (v1)
