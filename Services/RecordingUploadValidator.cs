@@ -25,6 +25,47 @@ public class RecordingUploadValidator
     public string MaxRecordingMegabytesDisplay =>
         $"{Math.Round(MaxRecordingBytes / (1024.0 * 1024.0)):0}";
 
+    public long MaxRecordingBytesPerUser =>
+        _options.MaxRecordingBytesPerUser > 0
+            ? _options.MaxRecordingBytesPerUser
+            : BlobStorageOptions.DefaultMaxRecordingBytesPerUser;
+
+    public string MaxRecordingBytesPerUserMegabytesDisplay =>
+        $"{Math.Round(MaxRecordingBytesPerUser / (1024.0 * 1024.0)):0}";
+
+    /// <summary>Human-readable usage line, e.g. "42.5 of 250 MB used".</summary>
+    public string FormatUserUsageDisplay(long usedBytes)
+    {
+        var usedMb = usedBytes <= 0
+            ? "0"
+            : $"{Math.Round(usedBytes / (1024.0 * 1024.0), 1):0.#}";
+        return $"{usedMb} of {MaxRecordingBytesPerUserMegabytesDisplay} MB used";
+    }
+
+    /// <summary>
+    /// Rejects an upload that would push the user's total recording storage over
+    /// <see cref="MaxRecordingBytesPerUser"/>. Call after per-file validation.
+    /// </summary>
+    public string? ValidateUserQuota(long usedBytes, long incomingBytes)
+    {
+        if (usedBytes < 0)
+        {
+            usedBytes = 0;
+        }
+
+        if (incomingBytes <= 0)
+        {
+            return null;
+        }
+
+        if (usedBytes + incomingBytes > MaxRecordingBytesPerUser)
+        {
+            return $"You've reached your {MaxRecordingBytesPerUserMegabytesDisplay} MB recording storage limit. Delete an older recording to upload a new one.";
+        }
+
+        return null;
+    }
+
     public string? Validate(IFormFile? file, bool consentAccepted)
     {
         if (!consentAccepted)

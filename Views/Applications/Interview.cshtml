@@ -368,7 +368,9 @@ else
                         <details class="packet-preview-details" @(roundRecordings.Count > 0 || (!string.IsNullOrEmpty(recordingError) && focus?.Id == r.Id) ? "open" : "")>
                             <summary><strong>Interview recording@(roundRecordings.Count > 0 ? $" ({roundRecordings.Count})" : "")</strong></summary>
                             <p class="page-note" style="margin: 0.4rem 0 0.55rem;">
-                                Upload a shrunk recording (max <strong>@Model.MaxRecordingMegabytesDisplay MB</strong>). Do not upload raw multi‑GB captures — shrink first (CRF 28–31). No server-side transcoding on this tier.
+                                Upload a shrunk recording (max <strong>@Model.MaxRecordingMegabytesDisplay MB</strong> per file).
+                                Storage: <strong>@Model.RecordingUsageDisplay</strong>.
+                                Do not upload raw multi‑GB captures — shrink first (CRF 28–31). No server-side transcoding on this tier.
                             </p>
                             @if (!string.IsNullOrEmpty(recordingError) && (focus?.Id == r.Id || Model.Rounds.Count == 1))
                             {
