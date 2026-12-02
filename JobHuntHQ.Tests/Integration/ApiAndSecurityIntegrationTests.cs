@@ -27,6 +27,8 @@ public sealed class JobHuntWebFactory : WebApplicationFactory<Program>, IDisposa
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={Path.Combine(_tempDir, "test.db")}");
         builder.UseSetting("BlobStorage:LocalFolder", Path.Combine(_tempDir, "resumes"));
+        builder.UseSetting("BlobStorage:LocalRecordingsFolder", Path.Combine(_tempDir, "recordings"));
+        builder.UseSetting("BlobStorage:MaxRecordingBytes", (125L * 1024 * 1024).ToString());
         builder.UseSetting("APPLICATIONINSIGHTS_CONNECTION_STRING", "");
     }
 

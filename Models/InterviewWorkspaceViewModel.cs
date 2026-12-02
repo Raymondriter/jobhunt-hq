@@ -22,6 +22,18 @@ public class InterviewWorkspaceViewModel
 
     public List<InterviewRound> Rounds { get; set; } = new();
 
+    /// <summary>Interview Vault recordings for this application, keyed by round id (M6).</summary>
+    public Dictionary<int, List<InterviewRecording>> RecordingsByRoundId { get; set; } = new();
+
+    /// <summary>Configured max upload size for one recording, in bytes.</summary>
+    public long MaxRecordingBytes { get; set; } = Services.BlobStorageOptions.DefaultMaxRecordingBytes;
+
+    /// <summary>Human-readable max size (e.g. "125").</summary>
+    public string MaxRecordingMegabytesDisplay { get; set; } = "125";
+
+    /// <summary>PLACEHOLDER consent text shown at upload (JOBHUNT-15).</summary>
+    public string RecordingConsentText { get; set; } = InterviewRecording.ConsentVersions.PlaceholderV1Text;
+
     /// <summary>The active/upcoming round (or the latest round if all are completed).</summary>
     public InterviewRound? FocusRound { get; set; }
 

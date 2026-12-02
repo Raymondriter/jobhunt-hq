@@ -87,6 +87,7 @@ public sealed class ApplicationExport
     public string? GapBridgesNotes { get; init; }
     public bool NoLiveAiPolicy { get; init; }
     public List<InterviewRoundExport> InterviewRounds { get; init; } = new();
+    public List<InterviewRecordingExport> InterviewRecordings { get; init; } = new();
     public DateTime CreatedUtc { get; init; }
     public DateTime UpdatedUtc { get; init; }
 
@@ -125,8 +126,41 @@ public sealed class ApplicationExport
             .ThenBy(r => r.Id)
             .Select(InterviewRoundExport.FromEntity)
             .ToList(),
+        InterviewRecordings = application.InterviewRecordings
+            .OrderBy(r => r.InterviewRoundId)
+            .ThenBy(r => r.Id)
+            .Select(InterviewRecordingExport.FromEntity)
+            .ToList(),
         CreatedUtc = application.CreatedUtc,
         UpdatedUtc = application.UpdatedUtc
+    };
+}
+
+/// <summary>
+/// Recording metadata for portability export. Deliberately omits <c>BlobName</c>
+/// (internal storage path); the file bytes are downloaded from the Interview workspace.
+/// </summary>
+public sealed class InterviewRecordingExport
+{
+    public int Id { get; init; }
+    public int InterviewRoundId { get; init; }
+    public string FileName { get; init; } = string.Empty;
+    public string ContentType { get; init; } = string.Empty;
+    public long SizeBytes { get; init; }
+    public DateTime ConsentAcceptedUtc { get; init; }
+    public string ConsentTextVersion { get; init; } = string.Empty;
+    public DateTime CreatedUtc { get; init; }
+
+    public static InterviewRecordingExport FromEntity(InterviewRecording recording) => new()
+    {
+        Id = recording.Id,
+        InterviewRoundId = recording.InterviewRoundId,
+        FileName = recording.FileName,
+        ContentType = recording.ContentType,
+        SizeBytes = recording.SizeBytes,
+        ConsentAcceptedUtc = recording.ConsentAcceptedUtc,
+        ConsentTextVersion = recording.ConsentTextVersion,
+        CreatedUtc = recording.CreatedUtc
     };
 }
 

@@ -48,22 +48,50 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = false)
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
-// Blob Storage for resume PDFs (M3). Authentication is DefaultAzureCredential:
-// in Azure the AZURE_CLIENT_ID app setting points it at this app's
-// user-assigned managed identity, so there are no storage account keys
-// anywhere; locally it falls back to developer credentials (Azure CLI /
-// Visual Studio sign-in) or an optional Development-only LocalFolder.
+// Blob Storage for resume PDFs (M3) and interview recordings (M6 Interview Vault).
+// Authentication is DefaultAzureCredential: in Azure the AZURE_CLIENT_ID app
+// setting points it at this app's user-assigned managed identity, so there are
+// no storage account keys anywhere; locally it falls back to developer
+// credentials (Azure CLI / Visual Studio sign-in) or optional Development-only
+// LocalFolder / LocalRecordingsFolder paths.
 builder.Services.Configure<BlobStorageOptions>(
     builder.Configuration.GetSection(BlobStorageOptions.SectionName));
 var localBlobFolder = builder.Environment.IsDevelopment()
     ? builder.Configuration[$"{BlobStorageOptions.SectionName}:{nameof(BlobStorageOptions.LocalFolder)}"]
     : null;
-if (!string.IsNullOrWhiteSpace(localBlobFolder))
+var localRecordingsFolder = builder.Environment.IsDevelopment()
+    ? builder.Configuration[$"{BlobStorageOptions.SectionName}:{nameof(BlobStorageOptions.LocalRecordingsFolder)}"]
+    : null;
+if (string.IsNullOrWhiteSpace(localRecordingsFolder) && !string.IsNullOrWhiteSpace(localBlobFolder))
 {
-    var resolvedFolder = Path.IsPathRooted(localBlobFolder)
+    // Sibling of the resumes folder when only LocalFolder is configured (tests).
+    var resumeRoot = Path.IsPathRooted(localBlobFolder)
         ? localBlobFolder
         : Path.Combine(builder.Environment.ContentRootPath, localBlobFolder);
-    builder.Services.AddScoped<IResumeStorageService>(_ => new LocalResumeStorageService(resolvedFolder));
+    localRecordingsFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(resumeRoot)) ?? resumeRoot, "recordings");
+}
+
+var useLocalBlobs = !string.IsNullOrWhiteSpace(localBlobFolder) || !string.IsNullOrWhiteSpace(localRecordingsFolder);
+if (useLocalBlobs)
+{
+    if (!string.IsNullOrWhiteSpace(localBlobFolder))
+    {
+        var resolvedFolder = Path.IsPathRooted(localBlobFolder)
+            ? localBlobFolder
+            : Path.Combine(builder.Environment.ContentRootPath, localBlobFolder);
+        builder.Services.AddScoped<IResumeStorageService>(_ => new LocalResumeStorageService(resolvedFolder));
+    }
+    else
+    {
+        // Recordings-only local folder (unusual); still need a resume storage impl for DI.
+        builder.Services.AddScoped<IResumeStorageService>(_ =>
+            new LocalResumeStorageService(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "resumes")));
+    }
+
+    var resolvedRecordingsFolder = Path.IsPathRooted(localRecordingsFolder!)
+        ? localRecordingsFolder!
+        : Path.Combine(builder.Environment.ContentRootPath, localRecordingsFolder!);
+    builder.Services.AddScoped<IRecordingStorageService>(_ => new LocalRecordingStorageService(resolvedRecordingsFolder));
 }
 else
 {
@@ -73,7 +101,24 @@ else
         return new BlobServiceClient(new Uri(options.ServiceUri), new DefaultAzureCredential());
     });
     builder.Services.AddScoped<IResumeStorageService, ResumeStorageService>();
+    builder.Services.AddScoped<IRecordingStorageService, RecordingStorageService>();
 }
+
+builder.Services.AddScoped<RecordingUploadValidator>();
+
+// Allow interview recording uploads up to MaxRecordingBytes (+ small multipart overhead).
+var configuredMaxRecording = builder.Configuration.GetValue<long?>(
+    $"{BlobStorageOptions.SectionName}:{nameof(BlobStorageOptions.MaxRecordingBytes)}")
+    ?? BlobStorageOptions.DefaultMaxRecordingBytes;
+var uploadCeiling = Math.Max(configuredMaxRecording + (2L * 1024 * 1024), 32L * 1024 * 1024);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = uploadCeiling;
+});
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = uploadCeiling;
+});
 
 // M4: deterministic fit check + bring-your-own-AI packet generation.
 // Phase 2: resume PDF text extraction for the packet, and the SSRF-guarded

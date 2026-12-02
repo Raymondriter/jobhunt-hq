@@ -9,13 +9,31 @@ public class BlobStorageOptions
 {
     public const string SectionName = "BlobStorage";
 
+    /// <summary>Default max size for one interview recording (~125 MB). Spike JOBHUNT-8 landed ~105 MB at CRF 28.</summary>
+    public const long DefaultMaxRecordingBytes = 125L * 1024 * 1024;
+
     public string ServiceUri { get; set; } = string.Empty;
 
     public string ContainerName { get; set; } = "resumes";
 
+    /// <summary>Private container for M6 interview recordings (separate from resume PDFs).</summary>
+    public string RecordingsContainerName { get; set; } = "recordings";
+
     /// <summary>
-    /// Optional local directory path for Development environments without Azure Blob access.
-    /// In production this is null/empty and Azure Blob Storage is used exclusively.
+    /// Max bytes accepted for a single interview recording upload. Configurable;
+    /// default is <see cref="DefaultMaxRecordingBytes"/> (125 MB).
+    /// </summary>
+    public long MaxRecordingBytes { get; set; } = DefaultMaxRecordingBytes;
+
+    /// <summary>
+    /// Optional local directory path for Development environments without Azure Blob access
+    /// (resume PDFs). In production this is null/empty and Azure Blob Storage is used exclusively.
     /// </summary>
     public string? LocalFolder { get; set; }
+
+    /// <summary>
+    /// Optional local directory for Development interview recordings. When empty but
+    /// <see cref="LocalFolder"/> is set, defaults to a sibling <c>recordings</c> folder.
+    /// </summary>
+    public string? LocalRecordingsFolder { get; set; }
 }

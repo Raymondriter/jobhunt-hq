@@ -18,19 +18,25 @@ public class ApplicationsController : Controller
     private readonly AiPacketService _packet;
     private readonly InterviewPacketService _interviewPacket;
     private readonly PostingFetchService _postingFetch;
+    private readonly IRecordingStorageService _recordingStorage;
+    private readonly RecordingUploadValidator _recordingValidator;
 
     public ApplicationsController(
         ApplicationDbContext context,
         FitCheckService fitCheck,
         AiPacketService packet,
         InterviewPacketService interviewPacket,
-        PostingFetchService postingFetch)
+        PostingFetchService postingFetch,
+        IRecordingStorageService recordingStorage,
+        RecordingUploadValidator recordingValidator)
     {
         _context = context;
         _fitCheck = fitCheck;
         _packet = packet;
         _interviewPacket = interviewPacket;
         _postingFetch = postingFetch;
+        _recordingStorage = recordingStorage;
+        _recordingValidator = recordingValidator;
     }
 
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -276,6 +282,9 @@ public class ApplicationsController : Controller
         {
             return NotFound();
         }
+
+        // Delete Interview Vault blobs before cascading row removal (same bar as resumes).
+        await DeleteRecordingBlobsForApplicationAsync(application.Id);
 
         _context.JobApplications.Remove(application);
         await _context.SaveChangesAsync();
@@ -951,11 +960,178 @@ public class ApplicationsController : Controller
             return NotFound();
         }
 
+        await DeleteRecordingBlobsForRoundAsync(application.Id, round.Id);
+
         _context.InterviewRounds.Remove(round);
         application.UpdatedUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync();
         TempData["StatusMessage"] = $"Removed Round {round.RoundNumber} ({round.RoundType}).";
         return RedirectToAction(nameof(Interview), new { id });
+    }
+
+    // ---- M6: Interview Vault — upload / download / delete recording ----
+
+    // POST: Applications/UploadInterviewRecording/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(140L * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 140L * 1024 * 1024)]
+    public async Task<IActionResult> UploadInterviewRecording(
+        int id,
+        int roundId,
+        IFormFile? file,
+        bool consentAccepted = false)
+    {
+        var application = await FindMineAsync(id);
+        if (application == null)
+        {
+            return NotFound();
+        }
+
+        var round = application.InterviewRounds.FirstOrDefault(r => r.Id == roundId);
+        if (round is null)
+        {
+            return NotFound();
+        }
+
+        var validationError = _recordingValidator.Validate(file, consentAccepted);
+        if (validationError is not null)
+        {
+            TempData["RecordingError"] = validationError;
+            return RedirectToAction(nameof(Interview), new { id, focusRoundId = roundId });
+        }
+
+        var safeName = RecordingUploadValidator.SanitizeFileName(file!.FileName);
+        var extension = Path.GetExtension(safeName);
+        if (string.IsNullOrWhiteSpace(extension))
+        {
+            extension = ".bin";
+        }
+
+        var contentType = string.IsNullOrWhiteSpace(file.ContentType)
+            ? "application/octet-stream"
+            : file.ContentType;
+        var blobName = $"{CurrentUserId}/{application.Id}/{round.Id}/{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+
+        await using (var stream = file.OpenReadStream())
+        {
+            await _recordingStorage.UploadAsync(blobName, stream, contentType);
+        }
+
+        var recording = new InterviewRecording
+        {
+            UserId = CurrentUserId,
+            JobApplicationId = application.Id,
+            InterviewRoundId = round.Id,
+            FileName = safeName,
+            BlobName = blobName,
+            ContentType = contentType,
+            SizeBytes = file.Length,
+            ConsentAcceptedUtc = DateTime.UtcNow,
+            ConsentTextVersion = InterviewRecording.ConsentVersions.PlaceholderV1,
+            CreatedUtc = DateTime.UtcNow
+        };
+        _context.InterviewRecordings.Add(recording);
+        application.UpdatedUtc = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        TempData["StatusMessage"] = $"Uploaded recording \"{recording.FileName}\" for Round {round.RoundNumber} ({round.RoundType}).";
+        return RedirectToAction(nameof(Interview), new { id, focusRoundId = roundId });
+    }
+
+    // GET: Applications/DownloadInterviewRecording/5?recordingId=10
+    public async Task<IActionResult> DownloadInterviewRecording(int id, int recordingId)
+    {
+        var application = await FindMineAsync(id);
+        if (application == null)
+        {
+            return NotFound();
+        }
+
+        var recording = await _context.InterviewRecordings
+            .FirstOrDefaultAsync(r => r.Id == recordingId
+                                      && r.JobApplicationId == application.Id
+                                      && r.UserId == CurrentUserId);
+        if (recording is null)
+        {
+            return NotFound();
+        }
+
+        var stream = await _recordingStorage.DownloadAsync(recording.BlobName);
+        if (stream is null)
+        {
+            return NotFound();
+        }
+
+        return File(stream, recording.ContentType, recording.FileName);
+    }
+
+    // POST: Applications/DeleteInterviewRecording/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteInterviewRecording(int id, int recordingId)
+    {
+        var application = await FindMineAsync(id);
+        if (application == null)
+        {
+            return NotFound();
+        }
+
+        var recording = await _context.InterviewRecordings
+            .FirstOrDefaultAsync(r => r.Id == recordingId
+                                      && r.JobApplicationId == application.Id
+                                      && r.UserId == CurrentUserId);
+        if (recording is null)
+        {
+            return NotFound();
+        }
+
+        var focusRoundId = recording.InterviewRoundId;
+        await _recordingStorage.DeleteAsync(recording.BlobName);
+        _context.InterviewRecordings.Remove(recording);
+        application.UpdatedUtc = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        TempData["StatusMessage"] = $"Deleted recording \"{recording.FileName}\".";
+        return RedirectToAction(nameof(Interview), new { id, focusRoundId });
+    }
+
+    private async Task DeleteRecordingBlobsForApplicationAsync(int applicationId)
+    {
+        var recordings = await _context.InterviewRecordings
+            .Where(r => r.UserId == CurrentUserId && r.JobApplicationId == applicationId)
+            .ToListAsync();
+        foreach (var recording in recordings)
+        {
+            if (!string.IsNullOrWhiteSpace(recording.BlobName))
+            {
+                await _recordingStorage.DeleteAsync(recording.BlobName);
+            }
+        }
+        if (recordings.Count > 0)
+        {
+            _context.InterviewRecordings.RemoveRange(recordings);
+        }
+    }
+
+    private async Task DeleteRecordingBlobsForRoundAsync(int applicationId, int roundId)
+    {
+        var recordings = await _context.InterviewRecordings
+            .Where(r => r.UserId == CurrentUserId
+                        && r.JobApplicationId == applicationId
+                        && r.InterviewRoundId == roundId)
+            .ToListAsync();
+        foreach (var recording in recordings)
+        {
+            if (!string.IsNullOrWhiteSpace(recording.BlobName))
+            {
+                await _recordingStorage.DeleteAsync(recording.BlobName);
+            }
+        }
+        if (recordings.Count > 0)
+        {
+            _context.InterviewRecordings.RemoveRange(recordings);
+        }
     }
 
     // GET: Applications/DownloadInterviewIcs/5?roundId=10
@@ -1059,6 +1235,14 @@ public class ApplicationsController : Controller
         var resumeMatch = PrepAnalysisService.AnalyzeResumeMatch(application, packet.Profile, packet.ResumeText.Text);
         var prepGuide = InterviewPrepGuideService.BuildGuide(application, packet.Profile, resumeMatch, rankedStories, packet.FocusRound);
 
+        var recordings = await _context.InterviewRecordings
+            .Where(r => r.UserId == CurrentUserId && r.JobApplicationId == application.Id)
+            .OrderByDescending(r => r.CreatedUtc)
+            .ToListAsync();
+        var recordingsByRound = recordings
+            .GroupBy(r => r.InterviewRoundId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         return new InterviewWorkspaceViewModel
         {
             Application = application,
@@ -1067,6 +1251,10 @@ public class ApplicationsController : Controller
             ChosenResume = packet.Resume,
             ResumeOptions = await GetResumeOptionsAsync(application.ResumeVersionId ?? packet.Resume?.Id),
             Rounds = rounds,
+            RecordingsByRoundId = recordingsByRound,
+            MaxRecordingBytes = _recordingValidator.MaxRecordingBytes,
+            MaxRecordingMegabytesDisplay = _recordingValidator.MaxRecordingMegabytesDisplay,
+            RecordingConsentText = InterviewRecording.ConsentVersions.PlaceholderV1Text,
             FocusRound = packet.FocusRound,
             EditingRound = editingRound,
             NextRoundNumber = nextRoundNum,
