@@ -235,7 +235,18 @@ app.Use(async (context, next) =>
 app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+// Long-lived cache for /media (demo video + poster): content is versioned by
+// filename and changes rarely. Saves App Service F1 outbound on repeat visits.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.Context.Request.Path.StartsWithSegments("/media"))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+        }
+    }
+});
 
 app.UseRouting();
 
