@@ -58,7 +58,7 @@
         <select id="dueFilter" name="dueFilter" data-auto-submit>
             <option value="">All follow-ups</option>
             <option value="overdue" selected="@(string.Equals(Model.DueFilter, "overdue", StringComparison.OrdinalIgnoreCase))">Overdue only</option>
-            <option value="due-soon" selected="@(string.Equals(Model.DueFilter, "due-soon", StringComparison.OrdinalIgnoreCase))">Due within 7 days</option>
+            <option value="due-soon" selected="@(string.Equals(Model.DueFilter, "due-soon", StringComparison.OrdinalIgnoreCase))">Due within @Model.DueSoonDays days</option>
         </select>
     </div>
 

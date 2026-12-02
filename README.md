@@ -63,7 +63,7 @@ JobHunt HQ **never** submits an application for you, **never** logs into job boa
 | **Web App** | Azure App Service Linux (`F1` Free) | \$0/mo (hard-capped free tier) |
 | **Database** | Azure SQL Database Serverless (Free Offer) | \$0/mo (`AutoPause` on idle & free-allowance exhaustion + EF Core `EnableRetryOnFailure`) |
 | **Resume PDFs** | Azure Blob Storage (private `resumes` container) | 10 MB/file, 50 MB/user quota; local disk fallback in `Development` |
-| **Daily Digest** | Azure Functions Consumption (`JobHuntHQ.Functions`) | 12:00 UTC daily timer (~30 runs/mo vs. 1M free) |
+| **Daily Digest** | In-app dashboard (free) + optional Functions email | 8:00 AM ET timer (`12,13` UTC); ACS email off by default |
 | **Secrets & Telemetry** | Azure Key Vault + Application Insights | Managed Identity auth; 0.05 GB/day Log Analytics cap |
 | **CI/CD & Testing** | GitHub Actions (public repo) | \$0/mo (unlimited standard Linux runners) |
 
