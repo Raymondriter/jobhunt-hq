@@ -31,6 +31,9 @@
                 </div>
                 <div>
                     <button id="login-submit" type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
+                    <p id="login-warmup-hint" class="text-muted" style="display:none; margin-top:0.5rem; font-size:0.88rem;" role="status">
+                        Signing in&hellip; waking the database if it was idle (can take a few seconds on first visit).
+                    </p>
                 </div>
                 <div>
                     <p class="text-muted">
@@ -47,4 +50,24 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            // Pre-warm Azure SQL Serverless in the background while the user types credentials.
+            try { fetch('/readyz', { credentials: 'same-origin' }).catch(function () {}); } catch (e) {}
+
+            var form = document.getElementById('account');
+            var btn = document.getElementById('login-submit');
+            var hint = document.getElementById('login-warmup-hint');
+            if (!form || !btn) return;
+            form.addEventListener('submit', function () {
+                if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
+                if (window.jQuery && window.jQuery(form).valid && !window.jQuery(form).valid()) return;
+                btn.disabled = true;
+                btn.textContent = 'Signing in…';
+                if (hint) {
+                    setTimeout(function () { hint.style.display = 'block'; }, 2000);
+                }
+            });
+        })();
+    </script>
 }
