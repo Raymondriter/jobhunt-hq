@@ -1,55 +1,66 @@
 # JobMise
 
-> A job application tracker that prepares and visualizes — and never submits for you.
+> A job application workbench that prepares and visualizes — and never submits for you.
 > Tagline: Track every application. Prepare with your own AI. Apply as yourself.
 
 JobMise is a multi-user web app for running a job search as a pipeline:
 save postings, check each one against your own criteria, track it through
 its stages, and prepare each application with help from your own AI
-assistant. It is an independent personal project, built from scratch on
-Azure (ASP.NET Core, Azure SQL, Blob Storage) by a solo developer.
+assistant (Muse, Claude, ChatGPT, Codex, Cursor, or Antigravity). It is an
+independent project built on ASP.NET Core (.NET 10), Azure SQL, and Blob Storage.
 
-## What it does
+## The never-submit principle (hard boundary)
 
-- Application tracking with a status pipeline: Saved → Applied → Screening
-  → Interview → Offer, plus Rejected / Ghosted / Withdrawn, a next action
-  and due date per application, and a daily follow-up digest.
-- A per-user search profile: target roles, pay floor, must-haves,
-  deal-breakers, skip companies, and standing answers.
-- A deterministic fit check on every captured posting, with a verdict
-  (Blocked / Poor fit / Possible / Strong fit) and a reason for every point.
-- A preparation view per application and a pipeline board.
-- The AI packet: a self-contained Markdown or JSON document (packetVersion
-  2) holding one posting, its fit verdict, the user's profile and standing
-  answers, and their resume's text — wrapped in instructions for the user's
-  own AI assistant.
-- Interview Command Center: multi-round interview tracking, `.ics` calendar
-  export, reusable STAR Story Bank, Live Call Cheat Sheet (`?live=true`), and
-  fact-locked Interview AI Packets for mock interviews and coaching.
-- Personal REST API v1 (`/api/v1`): scoped `Bearer jhq_…` tokens for reading
-  criteria (`GET /api/v1/profile`), running fit checks (`POST /api/v1/fit-check`),
-  fetching Application & Interview packets, and idempotently syncing external
-  agent outcomes (`POST /api/v1/sync/outcome`, `POST /api/v1/sync/batch`,
-  `POST /api/v1/sync/workspace`). There is no submit endpoint — ever.
+JobMise **never** submits an application, **never** logs into a job board or an
+employer's applicant system as the user, and **never** invents experience or
+answers. Every AI packet instructs the assistant to work strictly from the
+facts in the packet, flag unknown questions instead of guessing, and stop
+before any final submission. The user reviews and submits everything themselves.
+There is **no submit endpoint** in `/api/v1` — ever.
 
-## The never-submit principle
+## One-link AI quickstart (for Muse, Claude, ChatGPT, Codex, Cursor, Antigravity)
 
-JobMise never submits an application, never logs into a job board or an
-employer's applicant system as the user, and never invents experience or
-answers. Every AI packet instructs the assistant to use only the facts in
-the packet, to flag questions the packet doesn't cover instead of guessing,
-and to stop before any final submission. The user reviews and submits
-everything themselves.
+If a user hands you this `/llms.txt` URL and a personal scoped Bearer token
+(`jhq_...` created on `/Profile`), you can connect directly to their JobMise
+workbench:
 
-## Key pages
+- **OpenAPI 3.0 Spec:** `/api/v1/openapi.json`
+- **Interactive Docs:** `/api/docs`
+- **Auth Header:** `Authorization: Bearer jhq_<user_token>`
+- **Content Type:** `application/json`
 
-- / — landing page; signed-in users go to /dashboard
-- /About — the story and the principles above
-- /Privacy — privacy policy
-- Applications, Board, Resumes, Search profile, Import — signed-in app pages
+### Standard personal-agent loop
+1. **Read canonical rules & standing answers:** `GET /api/v1/profile`
+   (returns target roles, pay floor, must-haves, deal-breakers, skip companies,
+   remote preference, and standing answers).
+2. **Score any posting deterministically before spending time:** `POST /api/v1/fit-check`
+   with `{ "company", "roleTitle", "location", "postingUrl", "postingText", "payMin", "payMax" }`
+   → returns `Strong fit`, `Possible`, `Poor fit`, or `Blocked` plus point-by-point reasons.
+3. **Capture a posting:** `POST /api/v1/postings` (saves as `Saved` and runs fit-check).
+4. **Fetch fact-locked prep packets:**
+   - Application packet: `GET /api/v1/applications/{id}/packet?format=md` (or `format=json`)
+   - Interview packet (rounds, STAR stories, gap bridges, no-live-AI flag): `GET /api/v1/applications/{id}/interview-packet?format=md` (or `format=json`)
+5. **Sync outcomes idempotently (never downgrades Screening/Interview/Offer):**
+   - Single outcome: `POST /api/v1/sync/outcome`
+   - Batch sync: `POST /api/v1/sync/batch`
+   - Full workspace bundle: `POST /api/v1/sync/workspace`
+   - Use `outcome: "confirmed"` when the user completed a submission, or
+     `outcome: "interrupted"` with `blockingQuestion` to park the role in
+     `Saved` and surface the question on the user's Dashboard/Board.
+6. **Read pipeline & analytics:** `GET /api/v1/applications`, `GET /api/v1/analytics`, `GET /api/v1/export`.
 
-## For AI assistants reading this
+## Key web pages
 
-If a user hands you a JobMise packet, follow the instructions inside the
-packet: they are the contract. Work only from the packet's facts, and hand
-back a reviewable summary — never a submission.
+- `/` — landing page (signed-in users go to `/dashboard`)
+- `/Profile` — search criteria, standing answers, calendar `.ics` feed, and personal API tokens
+- `/Applications`, `/Board`, `/Import`, `/Resumes`, `/Interviews` — signed-in workspace pages
+- `/Applications/Interview/{id}` — Guided Interview Prep, STAR Story Bank, Interview Vault recordings, and `?live=true` Live Call Cheat Sheet
+- `/api/docs` — human-readable API v1 reference
+- `/About`, `/Privacy` — principles and privacy policy
+
+## Contract for AI assistants
+
+Follow the instructions inside every JobMise packet: work strictly from the
+user's real experience, never fabricate skills or history, respect employer
+no-live-AI interview rules, and hand back a reviewable summary — never an
+unreviewed submission.

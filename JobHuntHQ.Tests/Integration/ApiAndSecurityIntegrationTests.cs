@@ -302,4 +302,20 @@ public class ApiAndSecurityIntegrationTests : IClassFixture<JobHuntWebFactory>
         Assert.Equal("Interview", j2.GetProperty("application").GetProperty("status").GetString());
         Assert.Equal(1, j2.GetProperty("application").GetProperty("interviewRoundsCount").GetInt32());
     }
+
+    [Fact]
+    public async Task LlmsTxt_ExposesOneLinkAiQuickstartContract()
+    {
+        var client = _factory.CreateClient();
+        var resp = await client.GetAsync("/llms.txt");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+
+        var body = await resp.Content.ReadAsStringAsync();
+        Assert.Contains("JobMise", body);
+        Assert.Contains("/api/v1/openapi.json", body);
+        Assert.Contains("GET /api/v1/profile", body);
+        Assert.Contains("POST /api/v1/fit-check", body);
+        Assert.Contains("POST /api/v1/sync/outcome", body);
+        Assert.Contains("no submit endpoint", body, StringComparison.OrdinalIgnoreCase);
+    }
 }
