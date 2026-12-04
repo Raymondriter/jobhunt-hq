@@ -237,10 +237,33 @@ else
 </section>
 
 <section class="dashboard-section" id="api-tokens">
+    @{
+        var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+        var llmsUrl = $"{baseUrl}/llms.txt";
+        var openApiUrl = $"{baseUrl}/api/v1/openapi.json";
+        var genericAiPrompt = $"Read {llmsUrl} (OpenAPI: {openApiUrl}) and connect to my JobMise workbench using Bearer token: <PASTE_YOUR_JHQ_TOKEN>";
+        var tokenAiPrompt = !string.IsNullOrWhiteSpace(newPlainToken)
+            ? $"Read {llmsUrl} (OpenAPI: {openApiUrl}) and connect to my JobMise workbench using Bearer token: {newPlainToken}"
+            : genericAiPrompt;
+    }
     <h2>Personal API tokens (Bring-Your-Own-AI)</h2>
     <p class="page-note">
-        Connect your own AI assistant or CLI directly to <code>/api/v1</code> (read your profile and pipeline, capture postings, run fit checks, and fetch Application or Interview AI packets). Tokens are stored only as SHA-256 hashes and can be revoked immediately. <strong>JobMise's API has no submit endpoint — ever.</strong>
+        Connect your own AI assistant (Muse, Claude, ChatGPT, Codex, Cursor, or Antigravity) directly to <code>/api/v1</code> (read your profile and pipeline, capture postings, run fit checks, and fetch Application or Interview AI packets). Tokens are stored only as SHA-256 hashes and can be revoked immediately. <strong>JobMise's API has no submit endpoint — ever.</strong>
     </p>
+
+    <div class="prepare-card" style="margin-bottom: 1rem;">
+        <div class="section-heading">
+            <h3 style="margin: 0; font-size: 0.98rem;">One-link AI setup (Muse, Claude, ChatGPT, Codex)</h3>
+            <span class="file-meta">Hand one URL + your token to any AI</span>
+        </div>
+        <p class="file-meta" style="margin: 0.35rem 0 0.6rem;">
+            Agent contract URL: <a href="/llms.txt" target="_blank" rel="noopener noreferrer"><code>@llmsUrl</code></a> &middot; <a href="/api/docs">API docs</a> &middot; <a href="/api/v1/openapi.json" target="_blank" rel="noopener noreferrer">OpenAPI JSON</a>
+        </p>
+        <div class="button-row">
+            <button type="button" class="button button-secondary button-small" id="copy-ai-connect-link" data-copy="@llmsUrl">Copy /llms.txt link</button>
+            <button type="button" class="button button-secondary button-small" id="copy-ai-connect-prompt" data-copy="@genericAiPrompt">Copy one-link AI setup prompt</button>
+        </div>
+    </div>
 
     @if (!string.IsNullOrWhiteSpace(newPlainToken))
     {
@@ -249,6 +272,7 @@ else
             <div class="button-row" style="margin-top: 0.45rem;">
                 <code id="new-api-token-code" style="background: #fff; padding: 0.35rem 0.6rem; border-radius: 6px; border: 1px solid #b7e1c7; user-select: all;">@newPlainToken</code>
                 <button type="button" class="button button-small" id="copy-new-token" data-copy="@newPlainToken">Copy token</button>
+                <button type="button" class="button button-secondary button-small" id="copy-new-token-prompt" data-copy="@tokenAiPrompt">Copy one-link AI prompt (with token)</button>
             </div>
         </div>
     }
