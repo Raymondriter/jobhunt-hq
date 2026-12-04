@@ -9,14 +9,18 @@
 ## Queue Progress
 
 ### Item 1 — Wire `jobmise.com` via PR #18 Cloudflare Worker
-- **Status:** **Partially Done / Blocked on Cloudflare credentials**
+- **Status:** **Done & Verified Live**
 - **What changed:**
-  - Reviewed PR #18 (`feat/one-link-ai-connect-and-domain-worker`) and verified GitHub Actions `quality-gate` CI check (`47246904439`) = `SUCCESS`.
-  - Ran the full test suite locally on PR #18 before merging: **89 / 89 passed** (`0 failed, 0 skipped, 0 warnings, 0 errors`, `1.62s`).
-  - Merged PR #18 to `main` (`c9cfde7`): https://github.com/Raymondriter/jobhunt-hq/pull/18
-  - Probed `https://jobmise.com` externally: no DNS `A` record yet (`curl: (6) Could not resolve host: jobmise.com`).
-  - Checked local environment for Cloudflare CLI/tokens: `wrangler` not installed and no Cloudflare API credentials present in this environment.
-- **Blocker logged:** Added to `BLOCKERS.md` #1 (deploy `docs/cloudflare-custom-domain-worker.js` + DNS `A` records + routes `jobmise.com/*` and `www.jobmise.com/*`, then verify external TLS & login hostname preservation).
+  - Reviewed PR #18 (`feat/one-link-ai-connect-and-domain-worker`), ran the full test suite locally (**89 / 89 passed**, 0 warnings/errors), verified CI `quality-gate` green, and merged PR #18 (`c9cfde7`): https://github.com/Raymondriter/jobhunt-hq/pull/18
+  - Deployed via Cloudflare plugin (account `369120f99fb63310d88af05aef8d1d06`, zone `jobmise.com` `9299d78623bc6f083dac7dcb3a8bf94f`):
+    - Proxied `A` records (`192.0.2.1`): `jobmise.com` (`078c911c2abb6c6e49b576cf3826280d`) and `www.jobmise.com` (`dbc19c40c2791d9bff1b2254cbdbb5cb`)
+    - Worker `jobmise-proxy` deployed with `docs/cloudflare-custom-domain-worker.js`
+    - Routes attached: `jobmise.com/*` (`aee0238d13d94f46af99b6a88fe1307d`) and `www.jobmise.com/*` (`eba5e0a7c337473291ab3b48b62267c0`)
+  - **External end-to-end verification (Playwright + curl):**
+    - Valid HTTP/2 TLS on `https://jobmise.com`; `GET /healthz` → `HTTP 200`
+    - `https://www.jobmise.com/llms.txt` → `301` → `https://jobmise.com/llms.txt` (path preserved)
+    - Landing page `<title>Home - JobMise</title>` on `https://jobmise.com/`
+    - Full Register → Logout → Login → DeletePersonalData flow stayed 100% on `jobmise.com` (`Visited hostnames: ['jobmise.com']`, `BOUNCED_TO_AZURE: false`, temporary account purged cleanly).
 
 ### Item 2 — Test-Suite Health
 - **Status:** **Done**
@@ -60,6 +64,14 @@
 
 ## End-of-Session Summary
 
-- **Done:** Item 2 (test-suite health: 89/89 → 91/91 green), Item 3 (`JOBHUNT-5` MCP bridge design + prototype + tests, PR #19), Item 4 (`JOBHUNT-18` email import design doc), Item 5 (ACS digest decision note + verified scaffolding), Item 6 (`docs/OPERATOR-RUNBOOK.md`), Item 7 (brand tidy audit: 0 leftover UI strings), Item 8 (`BLOCKERS.md`), and PR #18 merged to `main` (`c9cfde7`).
-- **Blocked (logged in `BLOCKERS.md`):** Item 1's Cloudflare Worker deployment & DNS route wiring for `jobmise.com` (needs Cloudflare Dashboard action or API token), plus optional future decisions (repo rename Entra OIDC, ACS email, MCP flag flip).
-- **Single next step for whoever picks this up:** Deploy `docs/cloudflare-custom-domain-worker.js` to Cloudflare Workers on account `369120f99fb63310d88af05aef8d1d06` with proxied `A` records for `@`/`www` and routes `jobmise.com/*` + `www.jobmise.com/*`, then verify `https://jobmise.com` TLS and full login flow without bouncing to `azurewebsites.net` (and merge PR #19 + the docs PR once CI checks pass).
+- **Done (ALL 8 / 8 Queue Items):**
+  1. `jobmise.com` wired via Cloudflare Worker (`jobmise-proxy`, proxied `A` records, `jobmise.com/*` & `www.jobmise.com/*` routes) and verified end-to-end (valid TLS, path-preserving `www` 301, full Register/Logout/Login on `https://jobmise.com` with **zero bounce** to `azurewebsites.net`).
+  2. Test-suite health verified (**89/89 → 91/91 passed**, 0 rename failures).
+  3. `JOBHUNT-5` MCP bridge design + read-only prototype + tests merged ([PR #19](https://github.com/Raymondriter/jobhunt-hq/pull/19), feature-flagged OFF by default).
+  4. `JOBHUNT-18` email import design doc merged ([PR #20](https://github.com/Raymondriter/jobhunt-hq/pull/20)).
+  5. ACS Digest Email scaffolding verified + decision note merged ([PR #20](https://github.com/Raymondriter/jobhunt-hq/pull/20)).
+  6. Operator Runbook merged ([PR #20](https://github.com/Raymondriter/jobhunt-hq/pull/20)).
+  7. Brand tidy audit verified 0 leftover `"JobHunt HQ"` UI strings.
+  8. `BLOCKERS.md` updated (Item 1 cleared; 5 Raymond-owned future decisions tracked).
+- **Blocked:** None on active execution — remaining items in `BLOCKERS.md` are future Raymond product/account decisions (Entra OIDC before repo rename, ACS email go/no-go, MCP flag flip, `JOBHUNT-18` choices, future `B1` upgrade).
+- **Single next step for whoever picks this up:** Review the 5 optional decisions in `BLOCKERS.md` (starting with whether to flip `FeatureFlags__McpBridgeEnabled=true` in Azure App Service or start `JOBHUNT-18` email forwarding on `jobmise.com`).
