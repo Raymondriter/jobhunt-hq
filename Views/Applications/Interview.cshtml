@@ -578,33 +578,90 @@ else
         </form>
     </section>
 
-    <section class="dashboard-section prepare-card" id="rehearsal-drill">
+    <section class="dashboard-section prepare-card study-studio" id="rehearsal-drill" data-app-id="@app.Id">
         <div class="section-heading">
-            <h2 style="margin:0;">Self-guided timed flashcard rehearsal (no AI needed)</h2>
-            <span class="file-meta" id="drill-counter">Card 1 of @Model.PrepGuide.Flashcards.Count</span>
+            <div>
+                <h2 style="margin:0;">Interactive Study Studio (no AI needed)</h2>
+                <span class="file-meta">Flashcards, mastery tracker &amp; rapid-fire recall generated locally from your saved prep</span>
+            </div>
+            <div class="study-mode-tabs" role="tablist" aria-label="Study Studio mode">
+                <button type="button" class="button button-small study-tab study-tab-active" id="study-tab-cards" role="tab" aria-selected="true" aria-controls="study-panel-cards">Flashcards (@Model.PrepGuide.Flashcards.Count)</button>
+                <button type="button" class="button button-secondary button-small study-tab" id="study-tab-quiz" role="tab" aria-selected="false" aria-controls="study-panel-quiz">Rapid-Fire Quiz (@Model.PrepGuide.QuizItems.Count)</button>
+            </div>
         </div>
-        <p class="page-note">Practice answering out loud against the clock before your call — cycles through your 60s pitch, honest gap bridges, top-ranked STAR stories (90s), and closing questions.</p>
-        <div id="drill-card-box" style="padding: 1rem; border: 1px solid #cbd5e1; border-radius: 10px; margin-top: 0.5rem;">
-            <div class="section-heading">
-                <span class="keyword-chip keyword-chip-good" id="drill-category">@Model.PrepGuide.Flashcards.FirstOrDefault()?.Category</span>
+
+        <div class="study-progress-row" aria-live="polite">
+            <div class="study-progress-meta">
+                <span id="study-mastery-label"><strong>0</strong> of <strong>@Model.PrepGuide.Flashcards.Count</strong> cards mastered</span>
+                <span class="file-meta" id="study-streak-label">Quiz score: 0 / @Model.PrepGuide.QuizItems.Count</span>
+            </div>
+            <div class="study-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="study-progress-bar-wrap">
+                <div class="study-progress-fill" id="study-progress-fill" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <!-- PANEL 1: TIMED FLASHCARDS + MASTERY -->
+        <div id="study-panel-cards" role="tabpanel" aria-labelledby="study-tab-cards">
+            <div class="study-toolbar">
+                <div class="study-filters" id="study-category-filters" role="group" aria-label="Filter flashcards by category">
+                    <button type="button" class="keyword-chip keyword-chip-good study-filter-btn study-filter-active" data-cat="ALL">All</button>
+                </div>
                 <div class="button-row" style="gap: 0.4rem;">
-                    <strong id="drill-timer" style="font-variant-numeric: tabular-nums; min-width: 3.4rem; text-align:center;">01:00</strong>
-                    <button type="button" class="button button-small" id="drill-timer-start">Start timer</button>
-                    <button type="button" class="button button-secondary button-small" id="drill-timer-reset">Reset</button>
+                    <span class="file-meta" id="drill-counter">Card 1 of @Model.PrepGuide.Flashcards.Count</span>
+                    <button type="button" class="button button-secondary button-small" id="study-shuffle">Shuffle</button>
                 </div>
             </div>
-            <p id="drill-prompt" style="font-size: 1.05rem; font-weight: 600; margin: 0.65rem 0;">@Model.PrepGuide.Flashcards.FirstOrDefault()?.Prompt</p>
-            <details id="drill-cue-details">
-                <summary><strong>Reveal speaking cue / notes</strong></summary>
-                <pre class="code-block notes-block" id="drill-cue" style="margin-top: 0.5rem;">@Model.PrepGuide.Flashcards.FirstOrDefault()?.Cue</pre>
-            </details>
-            <div class="button-row" style="margin-top: 0.85rem;">
-                <button type="button" class="button button-secondary button-small" id="drill-prev">&larr; Previous</button>
-                <button type="button" class="button button-secondary button-small" id="drill-next">Next card &rarr;</button>
+
+            <div id="drill-card-box" class="study-card-box">
+                <div class="section-heading">
+                    <div class="button-row" style="gap: 0.4rem; align-items: center;">
+                        <span class="keyword-chip keyword-chip-good" id="drill-category">@Model.PrepGuide.Flashcards.FirstOrDefault()?.Category</span>
+                        <span class="status-pill status-pill-offer" id="drill-mastered-badge" hidden>Mastered ✓</span>
+                    </div>
+                    <div class="button-row" style="gap: 0.4rem; align-items: center;">
+                        <strong id="drill-timer" style="font-variant-numeric: tabular-nums; min-width: 3.4rem; text-align:center;">01:00</strong>
+                        <button type="button" class="button button-small" id="drill-timer-start">Start timer</button>
+                        <button type="button" class="button button-secondary button-small" id="drill-timer-reset">Reset</button>
+                    </div>
+                </div>
+                <p id="drill-prompt" style="font-size: 1.08rem; font-weight: 600; margin: 0.75rem 0;">@Model.PrepGuide.Flashcards.FirstOrDefault()?.Prompt</p>
+                <details id="drill-cue-details">
+                    <summary><strong>Reveal speaking cue / notes</strong> <span class="file-meta" style="display:inline; margin-left:0.35rem;">(Space)</span></summary>
+                    <pre class="code-block notes-block" id="drill-cue" style="margin-top: 0.5rem;">@Model.PrepGuide.Flashcards.FirstOrDefault()?.Cue</pre>
+                </details>
+                <div class="button-row" style="margin-top: 0.9rem; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                    <div class="button-row" style="gap: 0.45rem;">
+                        <button type="button" class="button button-secondary button-small" id="drill-prev">&larr; Previous</button>
+                        <button type="button" class="button button-secondary button-small" id="drill-next">Next card &rarr;</button>
+                    </div>
+                    <div class="button-row" style="gap: 0.45rem;">
+                        <button type="button" class="button button-small" id="study-toggle-mastered">Mark mastered (M)</button>
+                        <button type="button" class="button button-secondary button-small" id="study-reset-progress">Reset progress</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 2: RAPID-FIRE RECALL QUIZ -->
+        <div id="study-panel-quiz" role="tabpanel" aria-labelledby="study-tab-quiz" hidden>
+            <div class="study-card-box" id="study-quiz-box">
+                <div class="section-heading">
+                    <span class="keyword-chip keyword-chip-good" id="quiz-category">@Model.PrepGuide.QuizItems.FirstOrDefault()?.Category</span>
+                    <span class="file-meta" id="quiz-counter">Question 1 of @Model.PrepGuide.QuizItems.Count</span>
+                </div>
+                <p id="quiz-question" style="font-size: 1.06rem; font-weight: 600; margin: 0.7rem 0;"></p>
+                <div id="quiz-options" class="study-quiz-options"></div>
+                <div id="quiz-feedback" class="study-quiz-feedback" hidden></div>
+                <div class="button-row" style="margin-top: 0.9rem;">
+                    <button type="button" class="button button-secondary button-small" id="quiz-prev">&larr; Prev</button>
+                    <button type="button" class="button button-small" id="quiz-next">Next question &rarr;</button>
+                    <button type="button" class="button button-secondary button-small" id="quiz-restart">Restart quiz</button>
+                </div>
             </div>
         </div>
     </section>
     <script id="drill-cards-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PrepGuide.Flashcards))</script>
+    <script id="study-quiz-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PrepGuide.QuizItems))</script>
     <script>
         (function () {
             function fmt(sec) {
@@ -651,12 +708,68 @@ else
                     gapBox.focus();
                 });
             }
-            // Self-guided timed flashcard drill
+
+            // ==================== INTERACTIVE STUDY STUDIO ====================
+            var studioEl = document.getElementById('rehearsal-drill');
             var dataEl = document.getElementById('drill-cards-data');
-            if (!dataEl) return;
-            var cards = JSON.parse(dataEl.textContent || '[]');
-            if (!cards.length) return;
-            var idx = 0, dSec = cards[0].TargetSeconds || 60, dHandle = null;
+            var quizDataEl = document.getElementById('study-quiz-data');
+            if (!studioEl || !dataEl) return;
+
+            var appId = studioEl.getAttribute('data-app-id') || '0';
+            var storageKey = 'jobmise:study:' + appId;
+            var allCards = JSON.parse(dataEl.textContent || '[]').map(function (c, i) {
+                return Object.assign({ _id: i + ':' + (c.Category || '') + ':' + (c.Prompt || '').slice(0, 24) }, c);
+            });
+            var quizItems = quizDataEl ? JSON.parse(quizDataEl.textContent || '[]') : [];
+            if (!allCards.length) return;
+
+            var mastered = {};
+            try {
+                var saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+                if (saved && typeof saved === 'object') mastered = saved;
+            } catch { mastered = {}; }
+
+            function saveMastery() {
+                try { localStorage.setItem(storageKey, JSON.stringify(mastered)); } catch { }
+            }
+
+            // Tab switching
+            var tabCards = document.getElementById('study-tab-cards');
+            var tabQuiz = document.getElementById('study-tab-quiz');
+            var panelCards = document.getElementById('study-panel-cards');
+            var panelQuiz = document.getElementById('study-panel-quiz');
+            function setTab(mode) {
+                var isCards = mode === 'cards';
+                panelCards.hidden = !isCards;
+                panelQuiz.hidden = isCards;
+                tabCards.setAttribute('aria-selected', isCards ? 'true' : 'false');
+                tabQuiz.setAttribute('aria-selected', isCards ? 'false' : 'true');
+                tabCards.classList.toggle('button-secondary', !isCards);
+                tabCards.classList.toggle('study-tab-active', isCards);
+                tabQuiz.classList.toggle('button-secondary', isCards);
+                tabQuiz.classList.toggle('study-tab-active', !isCards);
+            }
+            tabCards?.addEventListener('click', function () { setTab('cards'); });
+            tabQuiz?.addEventListener('click', function () { setTab('quiz'); renderQuiz(); });
+
+            // Category filter pills
+            var activeCat = 'ALL';
+            var deck = allCards.slice();
+            var filterWrap = document.getElementById('study-category-filters');
+            var seenCats = {};
+            allCards.forEach(function (c) {
+                if (c.Category && !seenCats[c.Category]) {
+                    seenCats[c.Category] = true;
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'keyword-chip study-filter-btn';
+                    b.setAttribute('data-cat', c.Category);
+                    b.textContent = c.Category;
+                    filterWrap?.appendChild(b);
+                }
+            });
+
+            var idx = 0, dSec = deck[0].TargetSeconds || 60, dHandle = null;
             var elCat = document.getElementById('drill-category');
             var elPrompt = document.getElementById('drill-prompt');
             var elCue = document.getElementById('drill-cue');
@@ -665,22 +778,86 @@ else
             var elStart = document.getElementById('drill-timer-start');
             var elReset = document.getElementById('drill-timer-reset');
             var elDetails = document.getElementById('drill-cue-details');
+            var elMasterBadge = document.getElementById('drill-mastered-badge');
+            var elToggleMaster = document.getElementById('study-toggle-mastered');
+            var elMasteryLabel = document.getElementById('study-mastery-label');
+            var elProgFill = document.getElementById('study-progress-fill');
+            var elProgWrap = document.getElementById('study-progress-bar-wrap');
+
+            function updateProgress() {
+                var count = allCards.filter(function (c) { return !!mastered[c._id]; }).length;
+                var pct = allCards.length ? Math.round((count / allCards.length) * 100) : 0;
+                if (elMasteryLabel) elMasteryLabel.innerHTML = '<strong>' + count + '</strong> of <strong>' + allCards.length + '</strong> cards mastered (' + pct + '%)';
+                if (elProgFill) elProgFill.style.width = pct + '%';
+                if (elProgWrap) elProgWrap.setAttribute('aria-valuenow', String(pct));
+            }
+
             function stopDrillTimer() { if (dHandle) { clearInterval(dHandle); dHandle = null; } }
             function renderCard() {
                 stopDrillTimer();
-                var c = cards[idx];
+                if (!deck.length) return;
+                if (idx >= deck.length) idx = 0;
+                var c = deck[idx];
                 elCat.textContent = c.Category;
                 elPrompt.textContent = c.Prompt;
                 elCue.textContent = c.Cue;
-                elCount.textContent = 'Card ' + (idx + 1) + ' of ' + cards.length;
+                elCount.textContent = 'Card ' + (idx + 1) + ' of ' + deck.length;
                 dSec = c.TargetSeconds || 60;
                 elTimer.textContent = fmt(dSec);
                 elStart.textContent = 'Start timer';
                 if (elDetails) elDetails.open = false;
+                var isDone = !!mastered[c._id];
+                if (elMasterBadge) elMasterBadge.hidden = !isDone;
+                if (elToggleMaster) {
+                    elToggleMaster.textContent = isDone ? 'Unmark mastered (M)' : 'Mark mastered (M)';
+                    elToggleMaster.classList.toggle('button-secondary', isDone);
+                }
+                updateProgress();
             }
+
+            filterWrap?.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-cat]');
+                if (!btn) return;
+                activeCat = btn.getAttribute('data-cat') || 'ALL';
+                filterWrap.querySelectorAll('[data-cat]').forEach(function (b) {
+                    var on = b === btn;
+                    b.classList.toggle('study-filter-active', on);
+                    b.classList.toggle('keyword-chip-good', on);
+                });
+                deck = activeCat === 'ALL'
+                    ? allCards.slice()
+                    : allCards.filter(function (c) { return c.Category === activeCat; });
+                idx = 0;
+                renderCard();
+            });
+
+            document.getElementById('study-shuffle')?.addEventListener('click', function () {
+                for (var i = deck.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1));
+                    var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
+                }
+                idx = 0;
+                renderCard();
+            });
+
+            elToggleMaster?.addEventListener('click', function () {
+                var c = deck[idx];
+                if (!c) return;
+                if (mastered[c._id]) delete mastered[c._id];
+                else mastered[c._id] = true;
+                saveMastery();
+                renderCard();
+            });
+
+            document.getElementById('study-reset-progress')?.addEventListener('click', function () {
+                mastered = {};
+                saveMastery();
+                renderCard();
+            });
+
             elStart.addEventListener('click', function () {
                 if (dHandle) { stopDrillTimer(); elStart.textContent = 'Resume'; return; }
-                if (dSec <= 0) { dSec = cards[idx].TargetSeconds || 60; elTimer.textContent = fmt(dSec); }
+                if (dSec <= 0) { dSec = deck[idx].TargetSeconds || 60; elTimer.textContent = fmt(dSec); }
                 elStart.textContent = 'Pause';
                 dHandle = setInterval(function () {
                     if (dSec > 0) { dSec--; elTimer.textContent = fmt(dSec); }
@@ -689,16 +866,107 @@ else
             });
             elReset.addEventListener('click', function () {
                 stopDrillTimer();
-                dSec = cards[idx].TargetSeconds || 60;
+                dSec = deck[idx].TargetSeconds || 60;
                 elTimer.textContent = fmt(dSec);
                 elStart.textContent = 'Start timer';
             });
             document.getElementById('drill-prev')?.addEventListener('click', function () {
-                idx = (idx - 1 + cards.length) % cards.length; renderCard();
+                idx = (idx - 1 + deck.length) % deck.length; renderCard();
             });
             document.getElementById('drill-next')?.addEventListener('click', function () {
-                idx = (idx + 1) % cards.length; renderCard();
+                idx = (idx + 1) % deck.length; renderCard();
             });
+
+            // Keyboard shortcuts when Study Studio flashcards tab is active and user isn't typing in a field
+            document.addEventListener('keydown', function (e) {
+                if (panelCards.hidden) return;
+                var tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+                if (e.key === 'm' || e.key === 'M') {
+                    e.preventDefault();
+                    elToggleMaster?.click();
+                } else if (e.key === 'ArrowRight' && document.activeElement && studioEl.contains(document.activeElement)) {
+                    e.preventDefault();
+                    idx = (idx + 1) % deck.length; renderCard();
+                } else if (e.key === 'ArrowLeft' && document.activeElement && studioEl.contains(document.activeElement)) {
+                    e.preventDefault();
+                    idx = (idx - 1 + deck.length) % deck.length; renderCard();
+                }
+            });
+
+            // ==================== RAPID-FIRE RECALL QUIZ ====================
+            var qIdx = 0, qAnswers = {};
+            var qCat = document.getElementById('quiz-category');
+            var qCounter = document.getElementById('quiz-counter');
+            var qQuestion = document.getElementById('quiz-question');
+            var qOptions = document.getElementById('quiz-options');
+            var qFeedback = document.getElementById('quiz-feedback');
+            var elStreak = document.getElementById('study-streak-label');
+
+            function updateQuizScore() {
+                var correct = 0;
+                for (var i = 0; i < quizItems.length; i++) {
+                    if (qAnswers[i] === quizItems[i].CorrectIndex) correct++;
+                }
+                if (elStreak) elStreak.textContent = 'Quiz score: ' + correct + ' / ' + quizItems.length;
+            }
+
+            function renderQuiz() {
+                if (!quizItems.length || !qQuestion || !qOptions) return;
+                var q = quizItems[qIdx];
+                qCat.textContent = q.Category;
+                qCounter.textContent = 'Question ' + (qIdx + 1) + ' of ' + quizItems.length;
+                qQuestion.textContent = q.Question;
+                qOptions.innerHTML = '';
+                var chosen = qAnswers[qIdx];
+
+                (q.Options || []).forEach(function (optText, optIdx) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'study-quiz-option';
+                    btn.textContent = optText;
+                    if (chosen !== undefined) {
+                        btn.disabled = true;
+                        if (optIdx === q.CorrectIndex) btn.classList.add('study-quiz-correct');
+                        else if (optIdx === chosen) btn.classList.add('study-quiz-wrong');
+                    }
+                    btn.addEventListener('click', function () {
+                        qAnswers[qIdx] = optIdx;
+                        updateQuizScore();
+                        renderQuiz();
+                    });
+                    qOptions.appendChild(btn);
+                });
+
+                if (chosen !== undefined && qFeedback) {
+                    var isRight = chosen === q.CorrectIndex;
+                    qFeedback.hidden = false;
+                    qFeedback.className = 'study-quiz-feedback ' + (isRight ? 'study-quiz-feedback-ok' : 'study-quiz-feedback-warn');
+                    qFeedback.innerHTML = '<strong>' + (isRight ? 'Correct ✓ ' : 'Review tip: ') + '</strong>' + (q.Explanation || '');
+                } else if (qFeedback) {
+                    qFeedback.hidden = true;
+                }
+            }
+
+            document.getElementById('quiz-prev')?.addEventListener('click', function () {
+                if (!quizItems.length) return;
+                qIdx = (qIdx - 1 + quizItems.length) % quizItems.length;
+                renderQuiz();
+            });
+            document.getElementById('quiz-next')?.addEventListener('click', function () {
+                if (!quizItems.length) return;
+                qIdx = (qIdx + 1) % quizItems.length;
+                renderQuiz();
+            });
+            document.getElementById('quiz-restart')?.addEventListener('click', function () {
+                qAnswers = {};
+                qIdx = 0;
+                updateQuizScore();
+                renderQuiz();
+            });
+
+            renderCard();
+            updateQuizScore();
         })();
     </script>
 
