@@ -7,12 +7,20 @@ public sealed record PitchBeatPrompt(int Step, string Title, string Guidance);
 
 public sealed record RehearsalFlashcard(string Category, string Prompt, string Cue, int TargetSeconds);
 
+public sealed record StudyQuizItem(
+    string Category,
+    string Question,
+    IReadOnlyList<string> Options,
+    int CorrectIndex,
+    string Explanation);
+
 public sealed class InterviewPrepGuide
 {
     public List<PitchBeatPrompt> PitchBeats { get; init; } = new();
     public string CompensationScript { get; init; } = string.Empty;
     public string StarterGapBridgesTemplate { get; init; } = string.Empty;
     public List<RehearsalFlashcard> Flashcards { get; init; } = new();
+    public List<StudyQuizItem> QuizItems { get; init; } = new();
 }
 
 /// <summary>
@@ -44,14 +52,16 @@ public static class InterviewPrepGuideService
 
         var compScript = BuildCompensationScript(app, profile);
         var starterMap = BuildStarterGapBridges(match);
-        var cards = BuildFlashcards(app, company, role, match, rankedStories, focusRound);
+        var cards = BuildFlashcards(app, company, role, match, rankedStories, focusRound, compScript);
+        var quizItems = BuildQuizItems(app, company, role, profile, match, rankedStories, compScript);
 
         return new InterviewPrepGuide
         {
             PitchBeats = beats,
             CompensationScript = compScript,
             StarterGapBridgesTemplate = starterMap,
-            Flashcards = cards
+            Flashcards = cards,
+            QuizItems = quizItems
         };
     }
 
@@ -117,7 +127,8 @@ public static class InterviewPrepGuideService
         string role,
         ResumeMatchReport? match,
         IReadOnlyList<StoryBankItem> rankedStories,
-        InterviewRound? focusRound)
+        InterviewRound? focusRound,
+        string compScript)
     {
         var cards = new List<RehearsalFlashcard>
         {
@@ -129,6 +140,15 @@ public static class InterviewPrepGuideService
                     : "Hit all 4 beats naturally: 1) Current Base → 2) Core Technical Ownership → 3) Standout Proof → 4) Why this company.",
                 60)
         };
+
+        if (!string.IsNullOrWhiteSpace(app.CompanyResearch))
+        {
+            cards.Add(new RehearsalFlashcard(
+                "Company Intel",
+                $"What do you know about {company}'s business, tech stack, and current priorities?",
+                app.CompanyResearch!.Trim(),
+                45));
+        }
 
         if (match is not null && match.MissingSkills.Count > 0)
         {
@@ -155,6 +175,15 @@ public static class InterviewPrepGuideService
                 90));
         }
 
+        if (app.PayMin.HasValue || app.PayMax.HasValue || app.SalaryMin.HasValue || app.SalaryMax.HasValue || !string.IsNullOrWhiteSpace(compScript))
+        {
+            cards.Add(new RehearsalFlashcard(
+                "Compensation Guardrail",
+                $"What are your compensation expectations for the {role} role at {company}?",
+                compScript,
+                30));
+        }
+
         cards.Add(new RehearsalFlashcard(
             "Closing Questions",
             $"What questions do you have for us about {company} or the {role} team?",
@@ -164,5 +193,119 @@ public static class InterviewPrepGuideService
             45));
 
         return cards;
+    }
+
+    private static List<StudyQuizItem> BuildQuizItems(
+        JobApplication app,
+        string company,
+        string role,
+        SearchProfile? profile,
+        ResumeMatchReport? match,
+        IReadOnlyList<StoryBankItem> rankedStories,
+        string compScript)
+    {
+        var items = new List<StudyQuizItem>();
+
+        // 1. 4-beat pitch structure check
+        items.Add(new StudyQuizItem(
+            "Pitch Discipline",
+            $"In your 60-second opener for {company}, what should Beat 4 (the final ~15 seconds) accomplish?",
+            new[]
+            {
+                "Recite every previous job title in reverse chronological order",
+                $"Connect what {company} builds directly to the ownership you want in {role}",
+                "Ask immediately about PTO and benefits before they ask you anything",
+                "Read your full resume summary word-for-word"
+            },
+            1,
+            $"End your 60-second pitch by linking your proven strengths directly to {company}'s mission and the {role} scope."));
+
+        // 2. Gap bridge check (personalized when missing skills exist)
+        if (match is not null && match.MissingSkills.Count > 0)
+        {
+            var topGap = match.MissingSkills[0];
+            items.Add(new StudyQuizItem(
+                "Honest Gap Bridge",
+                $"The posting mentions {topGap}, which isn't highlighted on your linked resume. What is the strongest, fact-grounded answer?",
+                new[]
+                {
+                    $"Claim 5+ years of production {topGap} expertise to get past the screen",
+                    $"Say you have never heard of {topGap} and move on quickly",
+                    $"State plainly what adjacent stack you shipped in production, connect the fundamentals, and explain how you ramp onto {topGap}",
+                    "Skip the question and redirect to salary expectations"
+                },
+                2,
+                $"Never fabricate experience. Interviewers respect engineers who name real adjacent production work and show a concrete ramp plan for {topGap}."));
+        }
+
+        // 3. Matched skill proof check
+        if (match is not null && match.MatchedSkills.Count > 0)
+        {
+            var topMatch = match.MatchedSkills[0];
+            var otherMatches = string.Join(", ", match.MatchedSkills.Take(3));
+            items.Add(new StudyQuizItem(
+                "Resume Overlap",
+                $"Which of these skills is a verified overlap between your resume and the {company} posting?",
+                new[]
+                {
+                    topMatch,
+                    "COBOL Mainframe JCL",
+                    "SAP ABAP Basis",
+                    "Fortran 77"
+                },
+                0,
+                $"Your resume directly matches {otherMatches} on this posting — anchor your technical stories around these verified strengths."));
+        }
+
+        // 4. STAR Story recall check
+        if (rankedStories.Count > 0)
+        {
+            var topStory = rankedStories[0];
+            var resultSnippet = string.IsNullOrWhiteSpace(topStory.Result)
+                ? "The measurable production outcome you owned"
+                : topStory.Result.Trim().Length > 110
+                    ? topStory.Result.Trim()[..107] + "…"
+                    : topStory.Result.Trim();
+
+            items.Add(new StudyQuizItem(
+                "STAR Recall",
+                $"When telling your \"{topStory.Title}\" story, which part proves real senior impact in the final 15 seconds?",
+                new[]
+                {
+                    "Spending 60 seconds explaining background team history",
+                    $"Landing the Result clearly: {resultSnippet}",
+                    "Listing every tool installed on your laptop",
+                    "Speaking in vague 'we' statements without stating your own ownership"
+                },
+                1,
+                "Keep Situation/Task brief (~20%), spend most time on your personal Action (~60%), and close sharply on the measurable Result (~20%)."));
+        }
+
+        // 5. Compensation guardrail check
+        var hasPostedPay = (app.PayMin ?? app.SalaryMin).HasValue || (app.PayMax ?? app.SalaryMax).HasValue;
+        items.Add(new StudyQuizItem(
+            "Compensation",
+            hasPostedPay
+                ? $"The {company} posting includes a pay band. How should you respond when asked about compensation?"
+                : $"No pay range is listed for {company}. What is your best first move when compensation comes up?",
+            hasPostedPay
+                ? new[]
+                {
+                    "Accept the bottom of the range immediately without asking about scope",
+                    "Confirm total package & leveling and align to the posted range",
+                    "Refuse to discuss compensation until after signing an offer",
+                    "Quote a random number without checking your Search Profile floor"
+                }
+                : new[]
+                {
+                    "Ask them to share the budgeted range for this level first, and anchor above your floor if pressed",
+                    "Give your lowest acceptable number immediately",
+                    "Say compensation doesn't matter at all",
+                    "End the call if they ask about salary"
+                },
+            hasPostedPay ? 1 : 0,
+            compScript));
+
+        return items;
     }
 }
