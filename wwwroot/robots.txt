@@ -1,15 +1,16 @@
 User-agent: *
 Allow: /
-Allow: /About
-Allow: /Privacy
+Allow: /Home/Privacy
+Allow: /api/docs
 Allow: /llms.txt
 Disallow: /dashboard
 Disallow: /Applications
-Disallow: /Board
-Disallow: /Interviews
-Disallow: /Resumes
 Disallow: /Profile
+Disallow: /Resumes
 Disallow: /Import
-Disallow: /Identity
-Disallow: /api/
-Disallow: /calendar/
+Disallow: /Interviews
+Disallow: /Identity/Account/Manage
+Disallow: /api/v1/
+Disallow: /mcp
+
+Sitemap: https://jobmise.com/sitemap.xml

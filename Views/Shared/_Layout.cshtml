@@ -5,10 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - JobMise</title>
     <meta name="description" content="Track every application, check fit against your criteria, prepare with your own AI, and run interviews from one calm workspace — never auto-submits." />
+    @{
+        var canonicalBase = $"{Context.Request.Scheme}://{Context.Request.Host}";
+        var canonicalUrl = $"{canonicalBase}{Context.Request.Path}";
+        var ogImageUrl = $"{canonicalBase}/media/jobmise-demo-poster.webp";
+    }
+    <link rel="canonical" href="@canonicalUrl" />
+    <meta property="og:site_name" content="JobMise" />
     <meta property="og:title" content="@ViewData["Title"] — JobMise" />
     <meta property="og:description" content="Track every application. Prepare with your own AI. Apply as yourself." />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:url" content="@canonicalUrl" />
+    <meta property="og:image" content="@ogImageUrl" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@ViewData["Title"] — JobMise" />
+    <meta name="twitter:description" content="Track every application. Prepare with your own AI. Apply as yourself." />
+    <meta name="twitter:image" content="@ogImageUrl" />
     <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <script>
