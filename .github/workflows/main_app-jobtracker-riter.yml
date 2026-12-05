@@ -65,7 +65,9 @@ jobs:
           E2E_BASE_URL=http://127.0.0.1:5229 \
           E2E_COLD_START_TIMEOUT_MS=120000 \
           E2E_PAGE_TIMEOUT_MS=25000 \
-          node smoke.mjs
+          node smoke.mjs && \
+          E2E_BASE_URL=http://127.0.0.1:5229 \
+          node ui-audit.mjs
           TEST_EXIT=$?
           popd
           kill $APP_PID 2>/dev/null || true

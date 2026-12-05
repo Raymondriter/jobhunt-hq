@@ -10,12 +10,12 @@
     --badge: #e8edf1;
     /* Status palette (Bootstrap 5 hues) — one accent family for pills,
        pipeline stages, and dashboard cards. */
-    --status-saved: #6c757d;
-    --status-applied: #0d6efd;
-    --status-screening: #0aa2c0;
+    --status-saved: #5c636a;
+    --status-applied: #0b5ed7;
+    --status-screening: #0e7490;
     --status-interview: #e0a800;
-    --status-offer: #198754;
-    --status-rejected: #dc3545;
+    --status-offer: #157347;
+    --status-rejected: #bb2d3b;
     --status-ghosted: #212529;
     --status-withdrawn: #adb5bd;
 }
@@ -67,6 +67,10 @@ a:hover {
     position: sticky;
     top: 0;
     z-index: 20;
+}
+
+.site-header .container {
+    max-width: 1280px;
 }
 
 .header-inner {
@@ -710,7 +714,7 @@ a:hover {
 
 .status-pill-interview {
     background: #ffc107;
-    color: var(--ink);
+    color: #1c2430;
 }
 
 .status-pill-offer {
@@ -2024,6 +2028,15 @@ summary:focus-visible {
     background: rgba(148, 163, 184, 0.16);
 }
 
+html[data-theme="dark"] {
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --line: #334155;
+    --panel: #1e293b;
+    --badge: #1e293b;
+}
 html[data-theme="dark"] body {
     background: #0f172a;
     color: #e2e8f0;
@@ -2037,19 +2050,29 @@ html[data-theme="dark"] .brand,
 html[data-theme="dark"] .nav-links a,
 html[data-theme="dark"] h1,
 html[data-theme="dark"] h2,
-html[data-theme="dark"] h3 {
+html[data-theme="dark"] h3,
+html[data-theme="dark"] label,
+html[data-theme="dark"] .form-label {
     color: #f8fafc;
 }
 html[data-theme="dark"] .nav-links a.nav-active {
     background: #1e293b;
-    color: #60a5fa;
+    color: #ffffff;
 }
 html[data-theme="dark"] .count-card,
 html[data-theme="dark"] .prepare-card,
 html[data-theme="dark"] .prepare-workspace-box,
 html[data-theme="dark"] .onboarding-card,
+html[data-theme="dark"] .onboarding-step,
+html[data-theme="dark"] .board-toolbar,
 html[data-theme="dark"] .board-column,
 html[data-theme="dark"] .board-card,
+html[data-theme="dark"] .board-column-banner,
+html[data-theme="dark"] .cheatsheet-anchors,
+html[data-theme="dark"] .round-card,
+html[data-theme="dark"] .story-card,
+html[data-theme="dark"] .ready-prompt-card,
+html[data-theme="dark"] .filter-bar,
 html[data-theme="dark"] .prompt-card,
 html[data-theme="dark"] .workflow-step,
 html[data-theme="dark"] .feature,
@@ -2057,6 +2080,39 @@ html[data-theme="dark"] .trust-callout,
 html[data-theme="dark"] .packet-preview-details {
     background: #1e293b;
     border-color: #334155;
+    color: #e2e8f0;
+}
+html[data-theme="dark"] .onboarding-steps li,
+html[data-theme="dark"] .onboarding-steps li.step-done,
+html[data-theme="dark"] .onboarding-step,
+html[data-theme="dark"] .board-card,
+html[data-theme="dark"] .board-column-banner,
+html[data-theme="dark"] .board-column-tip,
+html[data-theme="dark"] .board-wip-note,
+html[data-theme="dark"] .interview-spotlight,
+html[data-theme="dark"] .cheatsheet-bar {
+    background: #162033;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+html[data-theme="dark"] .interview-spotlight,
+html[data-theme="dark"] .cheatsheet-bar {
+    border-left-color: #f59e0b;
+}
+html[data-theme="dark"] .fit-not-checked,
+html[data-theme="dark"] .fit-badge-unchecked,
+html[data-theme="dark"] .status-pill-withdrawn {
+    background: #334155;
+    color: #e2e8f0;
+    border-color: #475569;
+}
+html[data-theme="dark"] .board-toolbar input,
+html[data-theme="dark"] .board-toolbar select {
+    background: #0f172a;
+    color: #f8fafc;
+    border-color: #334155;
+}
+html[data-theme="dark"] .nav-links a {
     color: #e2e8f0;
 }
 html[data-theme="dark"] .data-table th {
@@ -2069,10 +2125,16 @@ html[data-theme="dark"] .data-table td {
 }
 html[data-theme="dark"] input,
 html[data-theme="dark"] select,
-html[data-theme="dark"] textarea {
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] .form-control {
     background: #0f172a;
     color: #f8fafc;
     border-color: #334155;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder,
+html[data-theme="dark"] .form-control::placeholder {
+    color: #94a3b8;
 }
 html[data-theme="dark"] .code-block,
 html[data-theme="dark"] code {
@@ -2080,13 +2142,46 @@ html[data-theme="dark"] code {
     color: #93c5fd;
     border-color: #334155;
 }
+html[data-theme="dark"] a {
+    color: #7dd3fc;
+}
+html[data-theme="dark"] a.button,
+html[data-theme="dark"] button.button,
+html[data-theme="dark"] .btn-primary {
+    background: #0369a1;
+    border-color: #0369a1;
+    color: #ffffff;
+}
+html[data-theme="dark"] a.button:hover,
+html[data-theme="dark"] button.button:hover,
+html[data-theme="dark"] .btn-primary:hover {
+    background: #075985;
+    border-color: #075985;
+    color: #ffffff;
+}
+html[data-theme="dark"] a.button-secondary,
+html[data-theme="dark"] button.button-secondary,
 html[data-theme="dark"] .button-secondary {
     background: #1e293b;
     color: #e2e8f0;
     border-color: #475569;
 }
-html[data-theme="dark"] a {
-    color: #60a5fa;
+html[data-theme="dark"] a.button-secondary:hover,
+html[data-theme="dark"] button.button-secondary:hover {
+    background: #334155;
+    color: #ffffff;
+}
+html[data-theme="dark"] .text-muted,
+html[data-theme="dark"] .detail-role,
+html[data-theme="dark"] .board-card-role,
+html[data-theme="dark"] .file-meta {
+    color: #94a3b8;
+}
+html[data-theme="dark"] .fit-badge-unchecked,
+html[data-theme="dark"] .status-pill-withdrawn {
+    background: #334155;
+    color: #e2e8f0;
+    border-color: #475569;
 }
 
 /* ---------- Pipeline Analytics & Weekly Velocity ---------- */
