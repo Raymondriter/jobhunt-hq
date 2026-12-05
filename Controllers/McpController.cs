@@ -1,6 +1,7 @@
 using System.Text.Json;
 using JobHuntHQ.Data;
 using JobHuntHQ.Models;
+using JobHuntHQ.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,7 +11,7 @@ namespace JobHuntHQ.Controllers;
 /// Minimal read-only Model Context Protocol (MCP) Streamable HTTP bridge
 /// (JOBHUNT-5). Feature-flagged OFF by default (<c>FeatureFlags:McpBridgeEnabled</c>).
 /// Authenticates via existing personal <c>Bearer jhq_…</c> API v1 tokens and
-/// enforces strict <c>applications:read</c> scope + per-user tenant isolation.
+/// enforces strict per-tool scope checks + per-user tenant isolation.
 /// </summary>
 [ApiController]
 [Route("mcp")]
@@ -23,15 +24,18 @@ public class McpController : ControllerBase
     };
 
     private readonly ApplicationDbContext _context;
+    private readonly InterviewPacketService _interviewPacket;
     private readonly IConfiguration _config;
     private readonly ILogger<McpController> _logger;
 
     public McpController(
         ApplicationDbContext context,
+        InterviewPacketService interviewPacket,
         IConfiguration config,
         ILogger<McpController> logger)
     {
         _context = context;
+        _interviewPacket = interviewPacket;
         _config = config;
         _logger = logger;
     }
@@ -78,7 +82,7 @@ public class McpController : ControllerBase
                 {
                     protocolVersion = "2024-11-05",
                     capabilities = new { tools = new { } },
-                    serverInfo = new { name = "jobmise-mcp", version = "0.1.0" }
+                    serverInfo = new { name = "jobmise-mcp", version = "0.2.0" }
                 }));
 
             case "tools/list":
@@ -116,20 +120,48 @@ public class McpController : ControllerBase
                                     id = new { type = "integer", description = "Numeric application ID." }
                                 }
                             }
+                        },
+                        new
+                        {
+                            name = "get_profile",
+                            description = "Get the authenticated user's Search Profile criteria (target roles, pay floor, remote preference, must-haves, deal-breakers, standing answers). Requires profile:read scope.",
+                            annotations = new { readOnlyHint = true, destructiveHint = false },
+                            inputSchema = new
+                            {
+                                type = "object",
+                                properties = new { }
+                            }
+                        },
+                        new
+                        {
+                            name = "get_interview_packet",
+                            description = "Generate the fact-locked Markdown Interview Prep Packet for a single application (posting, resume, STAR stories, rounds, gap bridges). Read-only.",
+                            annotations = new { readOnlyHint = true, destructiveHint = false },
+                            inputSchema = new
+                            {
+                                type = "object",
+                                required = new[] { "id" },
+                                properties = new
+                                {
+                                    id = new { type = "integer", description = "Numeric application ID." },
+                                    roundId = new { type = "integer", description = "Optional interview round ID to focus the packet on." }
+                                }
+                            }
                         }
                     }
                 }));
 
             case "tools/call":
-                return await HandleToolCallAsync(id, body, token!.UserId);
+                return await HandleToolCallAsync(id, body, token!);
 
             default:
                 return Ok(RpcError(id, -32601, $"Method '{method}' not found."));
         }
     }
 
-    private async Task<IActionResult> HandleToolCallAsync(object? id, JsonElement body, string userId)
+    private async Task<IActionResult> HandleToolCallAsync(object? id, JsonElement body, ApiToken token)
     {
+        var userId = token.UserId;
         if (!body.TryGetProperty("params", out var paramsEl) || paramsEl.ValueKind != JsonValueKind.Object)
         {
             return Ok(RpcError(id, -32602, "Missing params object."));
@@ -255,6 +287,86 @@ public class McpController : ControllerBase
 
                 var payload = JsonSerializer.Serialize(detail, JsonOpts);
                 return Ok(RpcResult(id, ToolOk(payload)));
+            }
+
+            case "get_profile":
+            {
+                if (!token.HasScope("profile:read"))
+                {
+                    return Ok(RpcResult(id, ToolError("Token lacks required scope 'profile:read'.")));
+                }
+
+                var profile = await _context.SearchProfiles
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.UserId == userId);
+
+                if (profile is null)
+                {
+                    var emptyPayload = JsonSerializer.Serialize(new { exists = false }, JsonOpts);
+                    return Ok(RpcResult(id, ToolOk(emptyPayload)));
+                }
+
+                var profilePayload = JsonSerializer.Serialize(new
+                {
+                    exists = true,
+                    targetRoles = profile.TargetRoles,
+                    payFloor = profile.PayFloor,
+                    remotePreference = profile.RemotePreference,
+                    mustHaves = profile.MustHaves,
+                    dealBreakers = profile.DealBreakers,
+                    skipCompanies = profile.SkipCompanies,
+                    standingAnswers = profile.StandingAnswers,
+                    updatedAt = profile.UpdatedUtc.ToString("yyyy-MM-ddTHH:mm:ssZ")
+                }, JsonOpts);
+                return Ok(RpcResult(id, ToolOk(profilePayload)));
+            }
+
+            case "get_interview_packet":
+            {
+                if (!hasArgs || !argsEl.TryGetProperty("id", out var appIdEl) || !appIdEl.TryGetInt32(out var appId) || appId <= 0)
+                {
+                    return Ok(RpcResult(id, ToolError("Required integer argument 'id' is missing or invalid.")));
+                }
+
+                int? roundId = null;
+                if (argsEl.TryGetProperty("roundId", out var rIdEl) && rIdEl.TryGetInt32(out var parsedRoundId) && parsedRoundId > 0)
+                {
+                    roundId = parsedRoundId;
+                }
+
+                var app = await _context.JobApplications
+                    .AsNoTracking()
+                    .Include(a => a.ResumeVersion)
+                    .Include(a => a.InterviewRounds)
+                    .FirstOrDefaultAsync(a => a.Id == appId && a.UserId == userId);
+
+                if (app is null)
+                {
+                    return Ok(RpcResult(id, ToolError($"Application {appId} not found.")));
+                }
+
+                var profile = await _context.SearchProfiles
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.UserId == userId);
+                var resume = app.ResumeVersion ?? await _context.ResumeVersions
+                    .AsNoTracking()
+                    .Where(r => r.UserId == userId)
+                    .OrderByDescending(r => r.CreatedUtc)
+                    .FirstOrDefaultAsync();
+                var rounds = app.InterviewRounds
+                    .OrderBy(r => r.RoundNumber)
+                    .ThenBy(r => r.ScheduledLocal)
+                    .ToList();
+                var focus = InterviewPacketService.ResolveFocusRound(rounds, roundId);
+                var stories = await _context.StoryBankItems
+                    .AsNoTracking()
+                    .Where(s => s.UserId == userId)
+                    .OrderByDescending(s => s.UpdatedUtc)
+                    .ToListAsync();
+
+                var packet = await _interviewPacket.BuildPacketAsync(app, profile, resume, rounds, focus, stories);
+                var markdown = _interviewPacket.BuildMarkdown(packet);
+                return Ok(RpcResult(id, ToolOk(markdown)));
             }
 
             default:

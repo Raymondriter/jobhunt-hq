@@ -241,10 +241,26 @@ else
         var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
         var llmsUrl = $"{baseUrl}/llms.txt";
         var openApiUrl = $"{baseUrl}/api/v1/openapi.json";
+        var mcpUrl = $"{baseUrl}/mcp";
         var genericAiPrompt = $"Read {llmsUrl} (OpenAPI: {openApiUrl}) and connect to my JobMise workbench using Bearer token: <PASTE_YOUR_JHQ_TOKEN>";
         var tokenAiPrompt = !string.IsNullOrWhiteSpace(newPlainToken)
             ? $"Read {llmsUrl} (OpenAPI: {openApiUrl}) and connect to my JobMise workbench using Bearer token: {newPlainToken}"
             : genericAiPrompt;
+        var mcpConfigSnippet = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            mcpServers = new Dictionary<string, object>
+            {
+                ["jobmise"] = new
+                {
+                    type = "http",
+                    url = mcpUrl,
+                    headers = new Dictionary<string, string>
+                    {
+                        ["Authorization"] = $"Bearer {(!string.IsNullOrWhiteSpace(newPlainToken) ? newPlainToken : "<PASTE_YOUR_JHQ_TOKEN>")}"
+                    }
+                }
+            }
+        }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
     }
     <h2>Personal API tokens (Bring-Your-Own-AI)</h2>
     <p class="page-note">
@@ -262,6 +278,7 @@ else
         <div class="button-row">
             <button type="button" class="button button-secondary button-small" id="copy-ai-connect-link" data-copy="@llmsUrl">Copy /llms.txt link</button>
             <button type="button" class="button button-secondary button-small" id="copy-ai-connect-prompt" data-copy="@genericAiPrompt">Copy one-link AI setup prompt</button>
+            <button type="button" class="button button-secondary button-small" id="copy-mcp-config" data-copy="@mcpConfigSnippet">Copy MCP config (JSON)</button>
         </div>
     </div>
 
