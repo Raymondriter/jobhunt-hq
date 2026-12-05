@@ -117,10 +117,10 @@ public class ApiAndSecurityIntegrationTests : IClassFixture<JobHuntWebFactory>
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
         var homeHtml = await home.Content.ReadAsStringAsync();
         Assert.Contains("preload=\"none\"", homeHtml);
-        Assert.Contains("jobhunt-hq-demo-poster.webp", homeHtml);
+        Assert.Contains("jobmise-demo-poster.webp", homeHtml);
         Assert.DoesNotContain("autoplay", homeHtml, StringComparison.OrdinalIgnoreCase);
 
-        var poster = await client.GetAsync("/media/jobhunt-hq-demo-poster.webp");
+        var poster = await client.GetAsync("/media/jobmise-demo-poster.webp");
         Assert.Equal(HttpStatusCode.OK, poster.StatusCode);
         Assert.Contains("max-age=31536000", poster.Headers.CacheControl?.ToString() ?? "");
     }
