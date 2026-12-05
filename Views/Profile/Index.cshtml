@@ -165,7 +165,7 @@ else
 
     <form asp-action="ImportFromGitHub" method="post" class="button-row" style="align-items: center; gap: 0.5rem;">
         <label for="github-username" style="font-weight: 600; font-size: 0.9rem;">Or import skills from GitHub:</label>
-        <input type="text" id="github-username" name="githubUsername" placeholder="GitHub username (e.g. Raymondriter)" style="max-width: 260px;" required />
+        <input type="text" id="github-username" name="githubUsername" placeholder="GitHub username (e.g. Raymondriter)" style="max-width: 260px; min-width: 220px; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; font-size: 0.92rem;" required />
         <button type="submit" class="button button-secondary button-small">Import from GitHub</button>
     </form>
 </section>
