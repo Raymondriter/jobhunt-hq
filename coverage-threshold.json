@@ -1,5 +1,5 @@
 {
-  "_comment": "Coverage floor enforced by scripts/check_coverage.py in CI. Ratcheted 2026-12-05 after adding Study Studio, TranscriptReviewService, and PipelineAnalytics unit tests: line 34.91%, branch 29.42% (hand-written code only, see coverage.runsettings). Only ever raise floors (ratchet) - see docs/coverage-gate.md.",
-  "line": 34.0,
-  "branch": 28.5
+  "_comment": "Coverage floor enforced by scripts/check_coverage.py in CI. Ratcheted 2026-12-05 after adding AtsInfo and UserDataExport unit tests: CI line 41.24%, branch 31.49% (hand-written code only, see coverage.runsettings). Only ever raise floors (ratchet) - see docs/coverage-gate.md.",
+  "line": 39.0,
+  "branch": 30.8
 }
