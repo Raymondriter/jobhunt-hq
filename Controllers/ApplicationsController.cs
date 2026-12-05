@@ -1412,6 +1412,23 @@ public class ApplicationsController : Controller
             .ToList();
     }
 
+    /// <summary>
+    /// Deterministic, zero-cost ($0) BYO transcript self-review endpoint (M6 / JOBHUNT-11).
+    /// Analyzes pasted transcript text in memory and returns talk ratio, WPM, filler density,
+    /// quantified proof points, and STAR signal coverage — nothing is persisted server-side.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult AnalyzeTranscript([FromForm] string? transcript, [FromForm] int? durationMinutes)
+    {
+        var bounded = transcript is not null && transcript.Length > 100_000
+            ? transcript[..100_000]
+            : transcript;
+        var safeDuration = durationMinutes is > 0 and <= 360 ? durationMinutes : null;
+        var report = TranscriptReviewService.Analyze(bounded, safeDuration);
+        return Json(report);
+    }
+
     private async Task<bool> ResumeBelongsToMeAsync(int? resumeVersionId)
     {
         if (resumeVersionId == null)

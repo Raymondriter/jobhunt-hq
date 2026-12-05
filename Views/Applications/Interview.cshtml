@@ -1090,10 +1090,70 @@ else
         </details>
     </section>
 
+    <section class="dashboard-section prepare-card" id="transcript-self-review">
+        <div class="section-heading">
+            <h2 style="margin:0;">5. Post-interview BYO transcript self-review (no AI needed)</h2>
+            <span class="file-meta">Runs locally in memory · Nothing stored</span>
+        </div>
+        <p class="page-note">
+            Have a transcript from Teams, Zoom, Whisper, or your own notes? Paste it below (optionally prefixing lines with <code>Interviewer:</code> and <code>Me:</code>) to measure talk ratio, speaking pace (WPM), filler density, quantified metrics, and STAR coverage.
+        </p>
+        <form id="transcript-review-form" asp-action="AnalyzeTranscript" method="post" class="workspace-form">
+            <div class="form-row">
+                <label for="byo-transcript-text">Pasted transcript</label>
+                <textarea id="byo-transcript-text" name="transcript" rows="5" maxlength="100000" placeholder="Interviewer: Tell me about a migration you led.&#10;Me: When I joined, our legacy service had 45-minute deploy windows..."></textarea>
+            </div>
+            <div class="button-row" style="align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                <label for="byo-transcript-mins" style="margin:0;">Call length (min, optional):</label>
+                <input type="number" id="byo-transcript-mins" name="durationMinutes" min="1" max="360" placeholder="e.g. 30" style="width: 6.5rem; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 6px;" />
+                <button type="submit" class="button button-small" id="byo-transcript-submit">Analyze transcript</button>
+            </div>
+        </form>
+        <div id="transcript-review-output" class="study-card-box" style="margin-top: 0.85rem;" hidden></div>
+    </section>
+
     <p><a asp-controller="Interviews" asp-action="Index">&larr; Back to Interviews hub</a> &middot; <a asp-action="Index">All applications</a></p>
 }
 
 @section Scripts {
+    <script>
+        (function () {
+            var trForm = document.getElementById('transcript-review-form');
+            var trOut = document.getElementById('transcript-review-output');
+            if (trForm && trOut) {
+                trForm.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    var btn = document.getElementById('byo-transcript-submit');
+                    if (btn) { btn.disabled = true; btn.textContent = 'Analyzing…'; }
+                    try {
+                        var resp = await fetch(trForm.action, { method: 'POST', body: new FormData(trForm) });
+                        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                        var r = await resp.json();
+                        var ratio = r.candidateTalkRatioPercent != null ? (r.candidateTalkRatioPercent + '%') : 'n/a (add Me:/Interviewer: labels)';
+                        var wpm = r.estimatedWordsPerMinute != null ? (r.estimatedWordsPerMinute + ' WPM') : 'n/a';
+                        var star = (r.detectedStarSignals && r.detectedStarSignals.length) ? r.detectedStarSignals.join(', ') : 'None detected';
+                        var tips = (r.takeaways || []).map(function (t) { return '<li>' + t.replace(/</g, '&lt;') + '</li>'; }).join('');
+                        trOut.innerHTML =
+                            '<div class="metrics-strip" style="margin-top:0;">' +
+                            '<span><strong>Words:</strong> ' + r.candidateWords + '</span>' +
+                            '<span><strong>Talk share:</strong> ' + ratio + '</span>' +
+                            '<span><strong>Pace:</strong> ' + wpm + '</span>' +
+                            '<span><strong>Fillers:</strong> ' + r.totalFillers + ' (' + r.fillersPer100Words + '/100w)</span>' +
+                            '<span><strong>Metrics:</strong> ' + r.quantifiedMetricsCount + '</span>' +
+                            '<span><strong>STAR signals:</strong> ' + star + '</span>' +
+                            '</div>' +
+                            '<ul style="margin: 0.65rem 0 0; padding-left: 1.2rem; font-size: 0.92rem;">' + tips + '</ul>';
+                        trOut.hidden = false;
+                    } catch (err) {
+                        trOut.innerHTML = '<p class="empty-note" style="margin:0;">Could not analyze transcript right now.</p>';
+                        trOut.hidden = false;
+                    } finally {
+                        if (btn) { btn.disabled = false; btn.textContent = 'Analyze transcript'; }
+                    }
+                });
+            }
+        })();
+    </script>
     <script>
         (function () {
             function bindCopy(btn, getText, label) {
