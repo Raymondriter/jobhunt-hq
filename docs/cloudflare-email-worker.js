@@ -6,19 +6,19 @@
  * JobMise's POST /api/v1/inbound/email endpoint without Gmail OAuth.
  *
  * Environment variables / secrets to configure in Cloudflare Workers:
- *   - JHQ_BASE_URL       e.g. https://app-jobtracker-riter-h9gph8h2bgd4ddbm.westus2-01.azurewebsites.net
+ *   - JHQ_BASE_URL       e.g. https://jobmise.com
  *   - JHQ_WEBHOOK_SECRET (optional) shared secret matching InboundEmail:WebhookSecret in Azure App Settings
  *   - JHQ_DEFAULT_TOKEN  (optional) fallback jhq_... inbound:email token if not encoded in plus-addressing
  *
- * Addressing pattern: track+<jhq_token>@yourdomain.com
+ * Addressing pattern: track+<jhq_token>@jobmise.com
  */
 export default {
   async email(message, env, ctx) {
-    const to = message.to || "";
-    const plusMatch = to.match(/\+(jhq_[A-Za-z0-9_-]{20,})@/i);
+    const to = (message.to || "").trim();
+    const plusMatch = to.match(/^track\+(jhq_[A-Za-z0-9_-]{20,})@jobmise\.com$/i);
     const token = plusMatch ? plusMatch[1] : env.JHQ_DEFAULT_TOKEN;
     if (!token) {
-      message.setReject("Missing JobMise inbound token.");
+      message.setReject("Unknown address. Forward to track+<your_inbound_token>@jobmise.com.");
       return;
     }
 
@@ -37,7 +37,8 @@ export default {
       headers["X-JobHunt-Webhook-Secret"] = env.JHQ_WEBHOOK_SECRET;
     }
 
-    const res = await fetch(`${env.JHQ_BASE_URL}/api/v1/inbound/email`, {
+    const baseUrl = (env.JHQ_BASE_URL || "https://jobmise.com").replace(/\/$/, "");
+    const res = await fetch(`${baseUrl}/api/v1/inbound/email`, {
       method: "POST",
       headers,
       body: JSON.stringify(payload)
