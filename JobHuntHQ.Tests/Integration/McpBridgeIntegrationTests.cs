@@ -94,9 +94,11 @@ public class McpBridgeIntegrationTests : IClassFixture<JobHuntWebFactory>
         Assert.Equal(HttpStatusCode.OK, listToolsResp.StatusCode);
         var tools = (await listToolsResp.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("result").GetProperty("tools").EnumerateArray().ToList();
-        Assert.Equal(2, tools.Count);
+        Assert.Equal(4, tools.Count);
         Assert.Contains(tools, t => t.GetProperty("name").GetString() == "list_applications");
         Assert.Contains(tools, t => t.GetProperty("name").GetString() == "get_application");
+        Assert.Contains(tools, t => t.GetProperty("name").GetString() == "get_profile");
+        Assert.Contains(tools, t => t.GetProperty("name").GetString() == "get_interview_packet");
 
         // 4. list_applications returns ONLY Alice's application (not Bob's)
         var listAppsResp = await alice.PostAsJsonAsync("/mcp", new
@@ -152,5 +154,85 @@ public class McpBridgeIntegrationTests : IClassFixture<JobHuntWebFactory>
         });
         var bobOwnRpc = await bobOwnResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(bobOwnRpc.GetProperty("result").GetProperty("isError").GetBoolean());
+
+        // 7. get_profile enforces profile:read scope
+        var profileDeniedResp = await alice.PostAsJsonAsync("/mcp", new
+        {
+            jsonrpc = "2.0",
+            id = 9,
+            method = "tools/call",
+            @params = new { name = "get_profile", arguments = new { } }
+        });
+        var profileDeniedRpc = await profileDeniedResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(profileDeniedRpc.GetProperty("result").GetProperty("isError").GetBoolean());
+        Assert.Contains("profile:read", profileDeniedRpc.ToString());
+
+        // With profile:read + applications:read, get_profile succeeds and get_interview_packet returns fact-locked Markdown
+        var (carolId, carolToken) = await _factory.SeedUserWithTokenAsync("mcp-carol@example.com", "applications:read,profile:read");
+        int carolAppId;
+        using (var scope = enabledFactory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.SearchProfiles.Add(new SearchProfile
+            {
+                UserId = carolId,
+                TargetRoles = "Staff Backend Engineer",
+                PayFloor = 180000,
+                RemotePreference = "Fully remote",
+                MustHaves = "C#, Azure"
+            });
+            var carolApp = new JobApplication
+            {
+                UserId = carolId,
+                Company = "Meridian Cloud",
+                RoleTitle = "Staff Backend Engineer",
+                Status = ApplicationStatus.Interview,
+                ElevatorPitch = "Carol's 60s pitch"
+            };
+            db.JobApplications.Add(carolApp);
+            await db.SaveChangesAsync();
+            carolAppId = carolApp.Id;
+        }
+
+        var carol = enabledFactory.CreateClient();
+        carol.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", carolToken);
+
+        var carolProfileResp = await carol.PostAsJsonAsync("/mcp", new
+        {
+            jsonrpc = "2.0",
+            id = 10,
+            method = "tools/call",
+            @params = new { name = "get_profile", arguments = new { } }
+        });
+        var carolProfileRpc = await carolProfileResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(carolProfileRpc.GetProperty("result").GetProperty("isError").GetBoolean());
+        var carolProfileText = carolProfileRpc.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+        Assert.Contains("Staff Backend Engineer", carolProfileText);
+        Assert.Contains("180000", carolProfileText);
+
+        var carolPacketResp = await carol.PostAsJsonAsync("/mcp", new
+        {
+            jsonrpc = "2.0",
+            id = 11,
+            method = "tools/call",
+            @params = new { name = "get_interview_packet", arguments = new { id = carolAppId } }
+        });
+        var carolPacketRpc = await carolPacketResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(carolPacketRpc.GetProperty("result").GetProperty("isError").GetBoolean());
+        var carolPacketMd = carolPacketRpc.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+        Assert.Contains("packetType: interview-prep", carolPacketMd);
+        Assert.Contains("Meridian Cloud", carolPacketMd);
+
+        // Cross-tenant isolation on get_interview_packet: Carol cannot fetch Bob's packet
+        var carolBobPacketResp = await carol.PostAsJsonAsync("/mcp", new
+        {
+            jsonrpc = "2.0",
+            id = 12,
+            method = "tools/call",
+            @params = new { name = "get_interview_packet", arguments = new { id = bobAppId } }
+        });
+        var carolBobPacketRpc = await carolBobPacketResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(carolBobPacketRpc.GetProperty("result").GetProperty("isError").GetBoolean());
+        Assert.DoesNotContain("Secret Bob Corp", carolBobPacketRpc.ToString());
     }
 }
