@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.jobmise/jobmise-mcp",
+  "title": "JobMise — Job Search & Interview Prep Workbench",
+  "description": "Read-only job search workbench: apps, STAR stories, analytics & interview prep packets.",
+  "version": "0.3.0",
+  "websiteUrl": "https://jobmise.com",
+  "repository": {
+    "url": "https://github.com/Raymondriter/jobhunt-hq",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://jobmise.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Personal JobMise Bearer token (format: Bearer jhq_...; generate at https://jobmise.com/Profile with applications:read and profile:read scopes).",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
