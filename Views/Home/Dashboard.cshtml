@@ -77,6 +77,32 @@
     </section>
 }
 
+@if (Model.TopActions.Count > 0)
+{
+    <section class="prepare-card" id="todays-top-actions" aria-labelledby="top-actions-heading" style="margin-bottom: 1.25rem;">
+        <div class="section-heading">
+            <h2 id="top-actions-heading" style="margin: 0;">Today's top @Model.TopActions.Count action@(Model.TopActions.Count == 1 ? "" : "s")</h2>
+            <span class="file-meta">Ranked locally from your pipeline</span>
+        </div>
+        <ol class="onboarding-steps" style="margin-top: 0.65rem;">
+            @foreach (var item in Model.TopActions)
+            {
+                <li class="step-pending">
+                    <span class="status-pill @item.BadgeClass" style="flex-shrink: 0;">@item.PriorityTag</span>
+                    <div class="step-body">
+                        <strong>@item.Title</strong>
+                        <p>@item.Reason</p>
+                    </div>
+                    @if (item.ApplicationId.HasValue)
+                    {
+                        <a class="button button-small" asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.ApplicationId.Value">@item.ActionLabel</a>
+                    }
+                </li>
+            }
+        </ol>
+    </section>
+}
+
 <section class="dashboard-counts" aria-label="Application counts by stage">
     @foreach (var status in Enum.GetValues<ApplicationStatus>())
     {
