@@ -1,0 +1,38 @@
+@model IReadOnlyList<JobHuntHQ.Controllers.GuideArticle>
+
+@{
+    ViewData["Title"] = "Job Search & AI Prep Guides";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>JobMise Guides</h1>
+        <p class="page-note" style="margin: 0.25rem 0 0;">
+            Practical, no-fluff playbooks for preparing with your own AI, beating ATS parsing traps, and running sharper technical interviews.
+        </p>
+    </div>
+    <span class="heading-actions">
+        <a class="button" asp-controller="Home" asp-action="Demo">Try interactive demo</a>
+    </span>
+</div>
+
+<div class="ready-prompts-grid" style="margin-top: 1.25rem;">
+    @foreach (var g in Model)
+    {
+        <article class="ready-prompt-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;">
+            <div>
+                <div class="ready-prompt-header" style="margin-bottom: 0.4rem;">
+                    <span class="keyword-chip keyword-chip-good">@g.Category</span>
+                    <span class="file-meta">@g.ReadTime</span>
+                </div>
+                <h2 style="margin: 0.25rem 0 0.45rem; font-size: 1.15rem;">
+                    <a asp-controller="Guides" asp-action="Show" asp-route-slug="@g.Slug">@g.Title</a>
+                </h2>
+                <p class="page-note" style="margin: 0;">@g.Subtitle</p>
+            </div>
+            <div>
+                <a class="button button-secondary button-small" asp-controller="Guides" asp-action="Show" asp-route-slug="@g.Slug">Read guide &rarr;</a>
+            </div>
+        </article>
+    }
+</div>

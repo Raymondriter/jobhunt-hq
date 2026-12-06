@@ -115,8 +115,10 @@
             <span>&copy; 2026 JobMise &middot; Track every application, never miss a follow-up.</span>
             <span class="footer-links">
                 <a asp-area="" asp-controller="Home" asp-action="About">About</a> &middot;
+                <a asp-area="" asp-controller="Guides" asp-action="Index">Guides</a> &middot;
                 <a asp-area="" asp-controller="Home" asp-action="ApiDocs">API Docs</a> &middot;
-                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a> &middot;
+                <a asp-area="" asp-controller="Home" asp-action="Terms">Terms</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     <text> &middot; Signed in as @User.Identity?.Name</text>

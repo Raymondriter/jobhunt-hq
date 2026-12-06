@@ -1,0 +1,45 @@
+@model JobHuntHQ.Controllers.GuideArticle
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<script type="application/ld+json">
+{
+  "@@context": "https://schema.org",
+  "@@type": "Article",
+  "headline": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Title)),
+  "description": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Subtitle)),
+  "author": { "@@type": "Organization", "name": "JobMise" },
+  "publisher": { "@@type": "Organization", "name": "JobMise", "url": "https://jobmise.com" },
+  "mainEntityOfPage": "https://jobmise.com/guides/@Model.Slug"
+}
+</script>
+
+<article style="max-width: 48rem; margin: 0 auto;">
+    <p><a asp-controller="Guides" asp-action="Index">&larr; All JobMise guides</a></p>
+
+    <div class="button-row" style="gap: 0.5rem; align-items: center; margin-bottom: 0.6rem;">
+        <span class="keyword-chip keyword-chip-good">@Model.Category</span>
+        <span class="file-meta">@Model.ReadTime</span>
+    </div>
+
+    <h1 style="margin-top: 0;">@Model.Title</h1>
+    <p class="page-note" style="font-size: 1.05rem;">@Model.Subtitle</p>
+
+    @foreach (var (heading, paragraphs) in Model.Sections)
+    {
+        <section class="prepare-card" style="margin-top: 1.15rem;">
+            <h2 style="margin-top: 0; font-size: 1.15rem;">@heading</h2>
+            @foreach (var p in paragraphs)
+            {
+                <p style="line-height: 1.65; margin: 0.55rem 0 0;">@p</p>
+            }
+        </section>
+    }
+
+    <section class="trust-callout" style="margin-top: 1.5rem;">
+        <strong>Put this into practice in 60 seconds:</strong>
+        Explore the <a asp-controller="Home" asp-action="Demo"><strong>interactive JobMise demo sandbox</strong></a> (no signup required) or <a asp-area="Identity" asp-page="/Account/Register"><strong>create a free account</strong></a>.
+    </section>
+</article>

@@ -1,7 +1,9 @@
 User-agent: *
 Allow: /
 Allow: /demo
+Allow: /guides
 Allow: /Home/Privacy
+Allow: /Home/Terms
 Allow: /api/docs
 Allow: /llms.txt
 Disallow: /dashboard
