@@ -72,7 +72,7 @@ public class AiPacketServiceTests
         Assert.Contains("Northstar Cloud", md);
         Assert.Contains("reviews and submits the application themselves", md, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Authorized to work in the U.S.", md);
-        Assert.Contains("Confirm on-call rotation expectations", md);
+        Assert.Contains("Build distributed C# / .NET 10 services on Azure.", md);
         Assert.Contains("Greenhouse", md);
 
         var json = svc.BuildJson(packet);
