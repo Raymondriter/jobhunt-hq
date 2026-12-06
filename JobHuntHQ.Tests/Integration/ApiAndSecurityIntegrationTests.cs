@@ -131,6 +131,17 @@ public class ApiAndSecurityIntegrationTests : IClassFixture<JobHuntWebFactory>
         Assert.Contains("JobMise Interactive Sandbox", demoHtml);
         Assert.Contains("Northstar Cloud", demoHtml);
         Assert.Contains("Study Studio", demoHtml);
+
+        // Public SEO guides & Terms of Service render anonymously.
+        var guidesIndex = await client.GetAsync("/guides");
+        Assert.Equal(HttpStatusCode.OK, guidesIndex.StatusCode);
+        var mcpGuide = await client.GetAsync("/guides/connect-claude-cursor-mcp");
+        Assert.Equal(HttpStatusCode.OK, mcpGuide.StatusCode);
+        Assert.Contains("com.jobmise/jobmise-mcp", await mcpGuide.Content.ReadAsStringAsync());
+
+        var terms = await client.GetAsync("/Home/Terms");
+        Assert.Equal(HttpStatusCode.OK, terms.StatusCode);
+        Assert.Contains("Terms of Service", await terms.Content.ReadAsStringAsync());
     }
 
     [Fact]
