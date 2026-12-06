@@ -141,6 +141,8 @@ builder.WebHost.ConfigureKestrel(options =>
 // because PostingFetchService follows redirects manually, re-validating
 // every hop against its SSRF guards.
 builder.Services.AddScoped<UserDataPurgeService>();
+builder.Services.AddHttpClient<ResendEmailSender>();
+builder.Services.AddTransient<Microsoft.AspNetCore.Identity.UI.Services.IEmailSender>(sp => sp.GetRequiredService<ResendEmailSender>());
 builder.Services.AddScoped<FitCheckService>();
 builder.Services.AddScoped<AiPacketService>();
 builder.Services.AddScoped<InterviewPacketService>();
