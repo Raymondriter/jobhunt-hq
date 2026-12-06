@@ -166,6 +166,152 @@ public class HomeController : Controller
         return View();
     }
 
+    [HttpGet("/demo")]
+    public IActionResult Demo()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var now = DateTime.UtcNow;
+
+        var profile = new SearchProfile
+        {
+            TargetRoles = "Senior Backend Engineer, Staff .NET Engineer, Cloud Architect",
+            RemotePreference = "Fully remote (US)",
+            PayFloor = 165000,
+            MustHaves = "C#, .NET, Azure, Distributed Systems, PostgreSQL, REST APIs",
+            DealBreakers = "Unpaid overtime, 5 days onsite"
+        };
+
+        var northstar = new JobApplication
+        {
+            Id = 101,
+            Company = "Northstar Cloud",
+            RoleTitle = "Senior Backend Engineer",
+            Location = "Remote (US)",
+            Status = ApplicationStatus.Interview,
+            FitVerdict = FitCheckService.VerdictStrongFit,
+            PayMin = 180000,
+            PayMax = 210000,
+            DateApplied = today.AddDays(-6),
+            NextAction = "Rehearse architecture panel & gap bridges",
+            NextActionDue = today.AddDays(1),
+            ElevatorPitch = "10+ years building resilient .NET & Azure distributed platforms, cutting deploy downtime to zero across 120+ releases/year. Excited by Northstar's multi-region observability ingestion pipeline.",
+            CompanyResearch = "Series C observability leader ($120M ARR). Expanding multi-region Azure ingestion and OpenTelemetry pipelines.",
+            GapBridgesNotes = "Bridge Kafka depth via production Azure Service Bus + Event Hubs (50k msg/sec) partitioning & dead-letter replay.",
+            UpdatedUtc = now
+        };
+        var northstarRound = new InterviewRound
+        {
+            Id = 201,
+            JobApplicationId = northstar.Id,
+            JobApplication = northstar,
+            RoundNumber = 2,
+            RoundType = "Architecture & Panel Round",
+            ScheduledLocal = DateTime.Today.AddDays(1).AddHours(11),
+            TimeZoneLabel = "ET",
+            DurationMinutes = 60,
+            Interviewers = "Jordan Taylor (Staff Eng), Priya Nair (EM)",
+            QuestionsToAsk = "1. How do platform teams balance p99 latency SLOs with multi-region failover?\n2. What does success look like in the first 90 days?"
+        };
+        northstar.InterviewRounds.Add(northstarRound);
+
+        var meridian = new JobApplication
+        {
+            Id = 102,
+            Company = "Meridian Robotics",
+            RoleTitle = "Staff Platform Engineer",
+            Location = "Remote (US)",
+            Status = ApplicationStatus.Offer,
+            FitVerdict = FitCheckService.VerdictStrongFit,
+            PayMin = 190000,
+            PayMax = 220000,
+            DateApplied = today.AddDays(-14),
+            NextAction = "Compare total comp & equity vesting",
+            NextActionDue = today,
+            UpdatedUtc = now.AddHours(-2)
+        };
+        var cobalt = new JobApplication
+        {
+            Id = 103,
+            Company = "Cobalt Health",
+            RoleTitle = "Principal Solutions Architect",
+            Location = "Hybrid — Austin, TX",
+            Status = ApplicationStatus.Applied,
+            FitVerdict = FitCheckService.VerdictPossible,
+            PayMin = 185000,
+            PayMax = 205000,
+            DateApplied = today.AddDays(-10),
+            UpdatedUtc = now.AddDays(-2)
+        };
+        var redwood = new JobApplication
+        {
+            Id = 104,
+            Company = "Redwood Analytics",
+            RoleTitle = "Lead .NET Engineer",
+            Location = "Remote (US)",
+            Status = ApplicationStatus.Saved,
+            FitVerdict = FitCheckService.VerdictStrongFit,
+            PayMin = 175000,
+            PayMax = 198000,
+            DateSaved = today.AddDays(-1),
+            UpdatedUtc = now.AddHours(-6)
+        };
+
+        var apps = new List<JobApplication> { northstar, meridian, cobalt, redwood };
+        var analytics = PipelineAnalyticsService.Compute(apps, today);
+        var topActions = ActionPlanService.BuildTopActions(
+            apps,
+            new[] { northstarRound },
+            new[] { meridian },
+            new[] { cobalt },
+            today);
+
+        var match = new ResumeMatchReport(
+            HasPostingText: true,
+            HasResumeText: true,
+            MatchedSkills: new[] { "C#", ".NET", "Azure", "PostgreSQL", "OpenTelemetry", "REST APIs" },
+            MissingSkills: new[] { "Kafka", "Kubernetes Operators" },
+            MatchPercent: 75);
+
+        var stories = new List<StoryBankItem>
+        {
+            new()
+            {
+                Id = 301,
+                Title = "Zero-downtime Azure SQL migration",
+                Tags = "C#, Azure, SQL, Reliability",
+                Situation = "Legacy billing monolith required 45-minute maintenance windows every release.",
+                Task = "Eliminate deploy downtime without disrupting 200k active users.",
+                Action = "Designed expand-contract schema migrations, dual-write verification, and blue-green slot swaps.",
+                Result = "Cut deploy downtime to 0 minutes across 120+ annual releases and reduced p99 latency by 42%."
+            },
+            new()
+            {
+                Id = 302,
+                Title = "High-throughput telemetry ingestion pipeline",
+                Tags = "Distributed Systems, Event Hubs, OpenTelemetry",
+                Situation = "Telemetry spikes caused message backlogs and blind spots during peak traffic.",
+                Task = "Scale ingestion to 50k messages/sec with predictable cost.",
+                Action = "Built partitioned Azure Event Hubs consumers with backpressure batching and structured OpenTelemetry traces.",
+                Result = "Sustained 55k msg/sec at 38% lower cloud spend with sub-second dashboard freshness."
+            }
+        };
+
+        var prepGuide = InterviewPrepGuideService.BuildGuide(northstar, profile, match, stories, northstarRound);
+        var drafts = EmailDraftService.BuildDrafts(northstar, northstarRound);
+
+        return View(new DemoSandboxViewModel
+        {
+            Applications = apps,
+            Profile = profile,
+            Analytics = analytics,
+            TopActions = topActions,
+            FocusApplication = northstar,
+            PrepGuide = prepGuide,
+            FocusMatch = match,
+            EmailDrafts = drafts
+        });
+    }
+
     [HttpGet("/api/docs")]
     public IActionResult ApiDocs()
     {

@@ -123,6 +123,14 @@ public class ApiAndSecurityIntegrationTests : IClassFixture<JobHuntWebFactory>
         var poster = await client.GetAsync("/media/jobmise-demo-poster.webp");
         Assert.Equal(HttpStatusCode.OK, poster.StatusCode);
         Assert.Contains("max-age=31536000", poster.Headers.CacheControl?.ToString() ?? "");
+
+        // Public interactive guest demo sandbox loads anonymously without DB writes.
+        var demo = await client.GetAsync("/demo");
+        Assert.Equal(HttpStatusCode.OK, demo.StatusCode);
+        var demoHtml = await demo.Content.ReadAsStringAsync();
+        Assert.Contains("JobMise Interactive Sandbox", demoHtml);
+        Assert.Contains("Northstar Cloud", demoHtml);
+        Assert.Contains("Study Studio", demoHtml);
     }
 
     [Fact]
