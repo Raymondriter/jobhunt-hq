@@ -82,7 +82,7 @@ public class McpController : ControllerBase
                 {
                     protocolVersion = "2024-11-05",
                     capabilities = new { tools = new { } },
-                    serverInfo = new { name = "jobmise-mcp", version = "0.2.0" }
+                    serverInfo = new { name = "jobmise-mcp", version = "0.3.0" }
                 }));
 
             case "tools/list":
@@ -146,6 +146,31 @@ public class McpController : ControllerBase
                                     id = new { type = "integer", description = "Numeric application ID." },
                                     roundId = new { type = "integer", description = "Optional interview round ID to focus the packet on." }
                                 }
+                            }
+                        },
+                        new
+                        {
+                            name = "list_stories",
+                            description = "List the authenticated user's reusable STAR Story Bank items (optional tag/keyword filter). Read-only.",
+                            annotations = new { readOnlyHint = true, destructiveHint = false },
+                            inputSchema = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    search = new { type = "string", description = "Optional case-insensitive filter on title, tags, or STAR text." }
+                                }
+                            }
+                        },
+                        new
+                        {
+                            name = "get_analytics",
+                            description = "Get deterministic pipeline conversion funnel, 6-week application velocity, fit performance, and factual insights. Read-only.",
+                            annotations = new { readOnlyHint = true, destructiveHint = false },
+                            inputSchema = new
+                            {
+                                type = "object",
+                                properties = new { }
                             }
                         }
                     }
@@ -367,6 +392,65 @@ public class McpController : ControllerBase
                 var packet = await _interviewPacket.BuildPacketAsync(app, profile, resume, rounds, focus, stories);
                 var markdown = _interviewPacket.BuildMarkdown(packet);
                 return Ok(RpcResult(id, ToolOk(markdown)));
+            }
+
+            case "list_stories":
+            {
+                string? search = null;
+                if (hasArgs && argsEl.TryGetProperty("search", out var srEl) && srEl.ValueKind == JsonValueKind.String)
+                {
+                    search = srEl.GetString();
+                }
+
+                var stories = await _context.StoryBankItems
+                    .AsNoTracking()
+                    .Where(s => s.UserId == userId)
+                    .OrderByDescending(s => s.UpdatedUtc)
+                    .ToListAsync();
+
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    var needle = search.Trim();
+                    stories = stories.Where(s =>
+                        s.Title.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                        || (s.Tags?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false)
+                        || (s.Action?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false)
+                        || (s.Result?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+                }
+
+                var items = stories.Select(s => new
+                {
+                    id = s.Id,
+                    title = s.Title,
+                    tags = s.Tags,
+                    situation = s.Situation,
+                    task = s.Task,
+                    action = s.Action,
+                    result = s.Result
+                }).ToList();
+
+                var payload = JsonSerializer.Serialize(new { count = items.Count, items }, JsonOpts);
+                return Ok(RpcResult(id, ToolOk(payload)));
+            }
+
+            case "get_analytics":
+            {
+                var apps = await _context.JobApplications
+                    .AsNoTracking()
+                    .Where(a => a.UserId == userId)
+                    .Select(a => new JobApplication
+                    {
+                        Id = a.Id,
+                        Status = a.Status,
+                        DateSaved = a.DateSaved,
+                        DateApplied = a.DateApplied,
+                        FitVerdict = a.FitVerdict
+                    })
+                    .ToListAsync();
+
+                var snapshot = PipelineAnalyticsService.Compute(apps, DateOnly.FromDateTime(DateTime.UtcNow));
+                var payload = JsonSerializer.Serialize(snapshot, JsonOpts);
+                return Ok(RpcResult(id, ToolOk(payload)));
             }
 
             default:

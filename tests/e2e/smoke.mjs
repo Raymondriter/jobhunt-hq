@@ -186,10 +186,23 @@ async function main() {
   ]);
   assert(page.url().includes('/Applications/Interview/'), `Expected /Applications/Interview/, got ${page.url()}`);
 
-  // Exercise new guided pitch timer, starter gap-bridge template, no-live-AI toggle, and flashcard drill
+  // Exercise Study Studio flashcards + Rapid-Fire Quiz + BYO Transcript Self-Review + no-live-AI toggle
   await page.click('#load-gap-template');
   await page.check('input[name="noLiveAiPolicy"]');
   await page.click('#drill-next');
+  await page.click('#study-tab-quiz');
+  const quizOpt = page.locator('#quiz-options .study-quiz-option').first();
+  if (await quizOpt.count() > 0) {
+    await quizOpt.click();
+    assert((await page.locator('#quiz-feedback:not([hidden])').count()) === 1, 'Study Studio quiz feedback did not appear');
+  }
+  await page.fill('#byo-transcript-text', 'Interviewer: Tell me about a migration.\nMe: When I joined our legacy service had outages. My goal was zero downtime. I built a pipeline that reduced latency by 40%.');
+  await page.fill('#byo-transcript-mins', '2');
+  await page.click('#byo-transcript-submit');
+  await page.waitForSelector('#transcript-review-output:not([hidden])', { timeout: 10000 });
+  const trOutText = await page.locator('#transcript-review-output').innerText();
+  assert(trOutText.includes('STAR signals:'), 'BYO Transcript self-review output missing STAR signals');
+
   await Promise.all([
     page.waitForNavigation({ waitUntil: 'networkidle' }),
     page.click('button:has-text("Save pitch, gap bridges & policy")')

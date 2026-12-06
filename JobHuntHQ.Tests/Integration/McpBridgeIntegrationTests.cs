@@ -94,11 +94,13 @@ public class McpBridgeIntegrationTests : IClassFixture<JobHuntWebFactory>
         Assert.Equal(HttpStatusCode.OK, listToolsResp.StatusCode);
         var tools = (await listToolsResp.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("result").GetProperty("tools").EnumerateArray().ToList();
-        Assert.Equal(4, tools.Count);
+        Assert.Equal(6, tools.Count);
         Assert.Contains(tools, t => t.GetProperty("name").GetString() == "list_applications");
         Assert.Contains(tools, t => t.GetProperty("name").GetString() == "get_application");
         Assert.Contains(tools, t => t.GetProperty("name").GetString() == "get_profile");
         Assert.Contains(tools, t => t.GetProperty("name").GetString() == "get_interview_packet");
+        Assert.Contains(tools, t => t.GetProperty("name").GetString() == "list_stories");
+        Assert.Contains(tools, t => t.GetProperty("name").GetString() == "get_analytics");
 
         // 4. list_applications returns ONLY Alice's application (not Bob's)
         var listAppsResp = await alice.PostAsJsonAsync("/mcp", new
@@ -234,5 +236,51 @@ public class McpBridgeIntegrationTests : IClassFixture<JobHuntWebFactory>
         var carolBobPacketRpc = await carolBobPacketResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(carolBobPacketRpc.GetProperty("result").GetProperty("isError").GetBoolean());
         Assert.DoesNotContain("Secret Bob Corp", carolBobPacketRpc.ToString());
+
+        // 8. list_stories & get_analytics enforce tenant isolation
+        using (var scope = enabledFactory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.StoryBankItems.Add(new StoryBankItem
+            {
+                UserId = carolId,
+                Title = "Carol Azure Migration",
+                Tags = "Azure, SQL",
+                Action = "Built zero-downtime pipeline",
+                Result = "Cut deploy downtime to 0"
+            });
+            db.StoryBankItems.Add(new StoryBankItem
+            {
+                UserId = bobId,
+                Title = "Bob Secret Story",
+                Tags = "Secret"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var carolStoriesResp = await carol.PostAsJsonAsync("/mcp", new
+        {
+            jsonrpc = "2.0",
+            id = 13,
+            method = "tools/call",
+            @params = new { name = "list_stories", arguments = new { search = "Azure" } }
+        });
+        var carolStoriesRpc = await carolStoriesResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(carolStoriesRpc.GetProperty("result").GetProperty("isError").GetBoolean());
+        var storiesText = carolStoriesRpc.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+        Assert.Contains("Carol Azure Migration", storiesText);
+        Assert.DoesNotContain("Bob Secret Story", storiesText);
+
+        var carolAnalyticsResp = await carol.PostAsJsonAsync("/mcp", new
+        {
+            jsonrpc = "2.0",
+            id = 14,
+            method = "tools/call",
+            @params = new { name = "get_analytics", arguments = new { } }
+        });
+        var carolAnalyticsRpc = await carolAnalyticsResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(carolAnalyticsRpc.GetProperty("result").GetProperty("isError").GetBoolean());
+        var analyticsText = carolAnalyticsRpc.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+        Assert.Contains("\"totalTracked\":1", analyticsText);
     }
 }

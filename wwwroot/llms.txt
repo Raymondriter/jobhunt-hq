@@ -64,3 +64,15 @@ Follow the instructions inside every JobMise packet: work strictly from the
 user's real experience, never fabricate skills or history, respect employer
 no-live-AI interview rules, and hand back a reviewable summary — never an
 unreviewed submission.
+
+
+## Native MCP Server (Read-Only Streamable HTTP)
+Endpoint: `POST https://jobmise.com/mcp`
+Auth: `Authorization: Bearer <jhq_token>` (requires `applications:read`; `get_profile` also requires `profile:read`)
+Read-only tools:
+- `list_applications` (optional `status`, `search`, `limit`)
+- `get_application` (`id`)
+- `get_profile` (Search Profile criteria & standing answers)
+- `get_interview_packet` (`id`, optional `roundId` — fact-locked Markdown)
+- `list_stories` (optional `search` — STAR Story Bank)
+- `get_analytics` (conversion funnel, 6-week velocity, fit performance)
