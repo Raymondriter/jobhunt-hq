@@ -87,17 +87,20 @@ Because JobMise uses **BYO-AI** and deterministic local compute, unit economics 
 
 ## 6. 12-Month Execution & Distribution Timeline
 
-### Phase 1: Validation, Analytics & Early Distribution (Months 1–2 | Target: 50–150 Users, \$0–\$200/mo)
+### Phase 1: Validation, Analytics & Network-Separated Distribution (Months 1–2 | Target: 50–150 Users, \$0–\$200/mo)
+> **Founder Boundary (Network Separation):** Keep JobMise cleanly separate from LinkedIn and direct employer/recruiter networks until it has proven traction. Focus 100% on **inbound, directory, and pseudonymous channels** (Official MCP Registry, Glama/PulseMCP/Smithery, Claude/Cursor directories, Chrome Web Store, Google/Bing SEO guides, and pseudonymous Reddit/HN).
+
 - **Week 1–2 (Analytics & Discovery Foundation):**
   - ✅ Cloudflare Web Analytics live on `jobmise.com` (`\$0/mo`, cookieless).
-  - ✅ `JSON-LD` (`SoftwareApplication`), `robots.txt`, `sitemap.xml`, OpenGraph/Twitter cards, and `llms.txt` live.
-  - [ ] Submit `https://jobmise.com/sitemap.xml` to **Google Search Console** & **Bing Webmaster Tools**.
-  - [ ] Publish JobMise's read-only MCP server (`com.jobmise/jobmise-mcp`) to the **Official MCP Registry** (`registry.modelcontextprotocol.io`, verified via DNS TXT on `jobmise.com`) so **Glama**, **PulseMCP**, and **Smithery** auto-index it.
-- **Week 3–4 (Targeted Beta Launches):**
-  - [ ] Ship **1-click Guest Demo Sandbox** on the landing page so visitors can explore without registering.
-  - [ ] Launch **Show HN** (*"Show HN: JobMise – A never-submit job tracker with native MCP and Study Studio"*).
-  - [ ] Post genuine walkthroughs in `r/ClaudeAI`, `r/cursor`, `r/ExperiencedDevs`, and LinkedIn (leading with the 60-second demo video and the anti-bot never-submit angle).
-  - [ ] Interview 10 active beta users: identify top friction points and confirm what they'd pay \$29/90-days for.
+  - ✅ `JSON-LD` (`SoftwareApplication` + `Article`), `robots.txt`, `sitemap.xml`, OpenGraph/Twitter cards, and `llms.txt` live.
+  - ✅ Submitted `https://jobmise.com/sitemap.xml` to **Google Search Console**.
+  - ✅ Published JobMise's read-only MCP server (`com.jobmise/jobmise-mcp` v0.3.0) to the **Official MCP Registry** (`registry.modelcontextprotocol.io`, verified via DNS TXT on `jobmise.com`) so **Glama**, **PulseMCP**, and **Smithery** auto-index it.
+- **Week 3–4 (Anonymous & Inbound Beta Launches):**
+  - ✅ Shipped **1-click Guest Demo Sandbox (`/demo`)**, **5 SEO guides (`/guides`)**, **Terms of Service (`/Home/Terms`)**, **Resend outbound email**, and **Manifest V3 Chrome Extension**.
+  - [ ] Submit to **Anthropic Claude Connector Directory** & `cursor.directory`.
+  - [ ] Post pseudonymous walkthroughs in `r/ClaudeAI`, `r/cursor`, `r/SideProject`, and `r/ExperiencedDevs` (no LinkedIn / day-job overlap).
+  - [ ] Launch **Show HN** under a pseudonymous handle once ready (*"Show HN: JobMise – A never-submit job tracker with native MCP and Study Studio"*).
+  - [ ] Collect anonymous feedback from 10 active beta users to confirm willingness to pay \$29/90-days.
 
 ### Phase 2: Monetization & Acquisition Channels (Months 3–6 | Target: 50–150 Paid Users, \$600–\$2,000/mo)
 - **Month 3 (Payments & Reliability):**
