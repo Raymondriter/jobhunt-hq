@@ -163,3 +163,74 @@ Assumes active founder-led distribution (Show HN, Reddit, LinkedIn, MCP Registry
 > - **Zero-LLM built-in prep:** Deterministic resume-vs-posting skill overlap, an interactive Study Studio (flashcards + rapid-fire recall quiz from your own STAR stories & gap bridges), Live Call Cheat Sheet, BYO Transcript Self-Review, Offer/Total-Comp Comparator, and free `track+<token>@jobmise.com` email forwarding to auto-sync ATS confirmations and interview invites.  
 >
 > Currently free in open beta. Would love honest feedback from anyone actively interviewing or building MCP workflows!
+
+
+---
+
+## Appendix A — Free-Tier Outbound Email Decision (`noreply@jobmise.com`)
+
+**Goal:** Enable self-serve password resets (`ForgotPassword.cshtml`) and optional `DailyDigestFunction` morning emails at **\$0/month** using DNS we already control on Cloudflare (`jobmise.com`).
+
+| Provider | Free Tier | Daily Cap | Branding | Paid Floor | Verdict for JobMise |
+|---|---|---|---|---|---|
+| **Resend** *(Recommended)* | **3,000 emails/mo** | 100/day | Clean (no footer) | \$20/mo (50k) | **Winner** — clean REST API, 3 custom domains, zero branding, instant Cloudflare DNS setup |
+| **Brevo** | ~9,000/mo | 300/day | Forced `"Sent with Brevo"` footer | \$9/mo | Good backup, but forced branding hurts trust on password resets |
+| **Postmark** | 100 emails/mo | None | Clean | \$15/mo (10k) | Best deliverability at scale, but 100/mo free cap is too tight for beta |
+| **Azure ACS Email** | Throttled dev tier | Tight per-min/hr caps | Clean | Pay-as-you-go | Over-engineered for MVP; already documented in `docs/decisions/acs-digest-email.md` |
+
+**Implementation Plan (1 hour):**
+1. Create free Resend account → verify `jobmise.com` (add DKIM + SPF TXT records via Cloudflare MCP).
+2. Implement `IEmailSender` in ASP.NET Core calling `POST https://api.resend.com/emails` from `noreply@jobmise.com` using `Resend:ApiKey` in Azure App Settings.
+3. Re-enable `ForgotPassword` email dispatch and optional `DailyDigestFunction` opt-in.
+
+---
+
+## Appendix B — Stripe Monetization & US Sales-Tax Architecture
+
+### 1. Fee Comparison: One-Time Pass vs. Recurring Subscription
+- **Hero Offer — \$29 One-Time 90-Day Search Pass:**
+  - Uses standard **Stripe Checkout (`mode: "payment"`)** — **2.9% + \$0.30** = **\$1.14 fee** (**\$27.86 net**, ~96% payout).
+  - **Avoids** the extra **0.7% Stripe Billing** recurring surcharge and eliminates subscription-cancellation anxiety (critical for job seekers!).
+  - Implementation: Store `ProExpiresUtc` on `AspNetUsers` (or `UserEntitlement`), set to `UtcNow.AddDays(90)` on verified `checkout.session.completed` webhook (`Stripe-Signature` HMAC verified).
+- **Optional Recurring — \$12/mo JobMise Pro:**
+  - Uses **Stripe Billing (`mode: "subscription"`)** — `2.9% + \$0.30 + 0.7%` Billing (plus `+1.5%` international cards, `~0.5%` Stripe Tax if enabled → **~7–11% effective fee** globally).
+  - Add only after 20+ users buy the \$29 90-Day Pass and ask for monthly billing.
+- **Refund Policy:** Simple 7-day no-questions-asked refund (note: Stripe does not refund the original \$1.14 card processing fee).
+
+### 2. US Sales-Tax Economic Nexus Thresholds (Solo Founder)
+- **Most US states:** **\$100,000/year** in gross sales into that state before economic nexus registration is required (roughly half of states have repealed the old 200-transaction trap).
+- **Major states:** California, Texas, and New York require **\$500,000/year**; Alabama & Mississippi require **\$250,000/year**.
+- **Action:** Enable Stripe Tax threshold monitoring early (free to monitor) so you get alerted well before crossing any state's \$100k nexus threshold.
+
+---
+
+## Appendix C — Chrome Web Store (Manifest V3) & Legal/Compliance Checklist
+
+### Chrome Web Store Submission (1-Click Job Capture Extension)
+- **Fee:** One-time **\$5 USD** Chrome Web Store developer registration fee (requires Google 2-Step Verification).
+- **Manifest V3 Rules:**
+  - **Zero remote code execution** (all JS/CSS bundled locally in the `.zip` — no `eval()`, no remote script tags).
+  - **Least-privilege permissions:** Use `"permissions": ["activeTab"]` only (captures the current posting tab only when the user clicks the JobMise icon — avoids slow `<all_urls>` manual review).
+  - **Privacy Policy URL:** Point directly to `https://jobmise.com/Home/Privacy` and complete the **Limited Use certification** in the Developer Dashboard.
+
+### Solo-Founder Legal & Privacy Pre-Revenue Checklist
+1. **Terms of Service (`/Home/Terms`):** Add clear disclaimers (not a recruiting agency, never-submit responsibility stays with the candidate, acceptable use, limitation of liability, refund terms).
+2. **Privacy Policy (`/Home/Privacy`):** Already covers self-serve JSON/CSV export and full account/data deletion (`UserDataPurgeService`); add Stripe as payment processor and Cloudflare Web Analytics (cookieless) disclosure.
+3. **Entity & Banking:** Start beta as a Sole Proprietor (`\$0` cost); form a single-member LLC + dedicated business checking account once crossing **~\$500–\$1,000/month** in revenue (or before signing B2B bootcamp/coach contracts).
+
+---
+
+## Appendix D — B2B Tech Career Coach & Bootcamp Outreach Script (Phase 3)
+
+> **Subject:** Free job-search workbench for your cohort (BYO-AI, zero auto-apply spam)  
+>
+> Hi [Name],  
+>  
+> I built **JobMise** (https://jobmise.com) for technical job seekers who use Claude/ChatGPT to prepare — without touching auto-apply bots that get candidates filtered out by ATS spam checks.  
+>  
+> Every student gets deterministic resume-vs-posting fit checks, an interactive Study Studio (flashcards + rapid-fire recall quiz from their own STAR stories), a Live Call Cheat Sheet, an Offer/Total-Comp Comparator, and free `track+<token>@jobmise.com` email auto-sync.  
+>  
+> I'd love to give your next cohort free access for 60 days in exchange for honest feedback. You can test-drive it right now with zero signup at https://jobmise.com/demo.  
+>  
+> Open to a quick 10-minute look?  
+> — Raymond
