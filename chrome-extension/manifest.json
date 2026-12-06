@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "JobMise — 1-Click Job Capture (Never-Submit)",
+  "short_name": "JobMise",
+  "version": "1.0.0",
+  "description": "Capture job postings from LinkedIn, Greenhouse, Lever, Ashby, Workday & Workable into JobMise for fit scoring and AI prep — never auto-submits.",
+  "homepage_url": "https://jobmise.com",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Capture posting to JobMise",
+    "default_popup": "popup.html"
+  }
+}
