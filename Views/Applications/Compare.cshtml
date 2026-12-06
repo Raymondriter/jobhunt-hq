@@ -1,0 +1,183 @@
+@model List<JobHuntHQ.Models.JobApplication>
+@using JobHuntHQ.Models
+
+@{
+    ViewData["Title"] = "Compare Offers & Roles";
+    ViewData["WideContainer"] = true;
+    int? payFloor = ViewBag.PayFloor as int?;
+    string? remotePref = ViewBag.RemotePreference as string;
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Compare offers &amp; active roles</h1>
+        <p class="page-note" style="margin: 0.25rem 0 0;">
+            Side-by-side total-compensation calculator &amp; stage comparison — runs locally in your browser (saved to <code>localStorage</code>, \$0 cost).
+        </p>
+    </div>
+    <span class="heading-actions">
+        <a class="button button-secondary" asp-action="Index">All applications</a>
+        <a class="button button-secondary" asp-controller="Board" asp-action="Index">Board view</a>
+    </span>
+</div>
+
+@if (payFloor.HasValue || !string.IsNullOrWhiteSpace(remotePref))
+{
+    <div class="metrics-strip" style="margin-bottom: 1rem;">
+        @if (payFloor.HasValue)
+        {
+            <span><strong>Your pay floor:</strong> $@payFloor.Value.ToString("N0")/yr</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(remotePref))
+        {
+            <span class="metrics-sep" aria-hidden="true">&middot;</span>
+            <span><strong>Remote pref:</strong> @remotePref</span>
+        }
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="prepare-card">
+        <p class="empty-note" style="margin: 0;">
+            No active applications to compare yet. <a asp-action="AddPosting">Add a posting</a> to start building your comparison table.
+        </p>
+    </div>
+}
+else
+{
+    <section class="prepare-card" id="offer-comparator" data-pay-floor="@(payFloor?.ToString() ?? "")">
+        <div class="section-heading" style="margin-bottom: 0.75rem;">
+            <h2 style="margin: 0;">Interactive Total-Comp &amp; Fit Matrix (@Model.Count active role@(Model.Count == 1 ? "" : "s"))</h2>
+            <button type="button" class="button button-secondary button-small" id="comp-reset-btn">Reset custom numbers</button>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Role &amp; Company</th>
+                        <th>Stage / Fit</th>
+                        <th>Location</th>
+                        <th>Base ($)</th>
+                        <th>Bonus (%)</th>
+                        <th>Annual Equity ($)</th>
+                        <th>Commute / Adj ($)</th>
+                        <th>Est. Total Comp</th>
+                        <th>vs. Floor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var app in Model)
+                    {
+                        var min = app.PayMin ?? app.SalaryMin;
+                        var max = app.PayMax ?? app.SalaryMax;
+                        var defaultBase = (min, max) switch
+                        {
+                            (int a, int b) => (a + b) / 2,
+                            (int a, null) => a,
+                            (null, int b) => b,
+                            _ => payFloor ?? 0
+                        };
+                        <tr class="comp-row" data-app-id="@app.Id">
+                            <td>
+                                <strong><a asp-action="Details" asp-route-id="@app.Id">@app.Company</a></strong>
+                                <div class="file-meta">@app.RoleTitle</div>
+                                <div class="file-meta">
+                                    @app.InterviewRounds.Count round@(app.InterviewRounds.Count == 1 ? "" : "s")
+                                    &middot; <a asp-action="Interview" asp-route-id="@app.Id">Prep</a>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="status-pill status-pill-@app.Status.ToString().ToLowerInvariant()">@app.Status</span>
+                                @if (!string.IsNullOrWhiteSpace(app.FitVerdict))
+                                {
+                                    <div class="file-meta" style="margin-top: 0.25rem;">@app.FitVerdict</div>
+                                }
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(app.Location) ? "—" : app.Location)</td>
+                            <td>
+                                <input type="number" class="comp-input" data-field="base" value="@defaultBase" min="0" step="1000" aria-label="Base salary for @app.Company" style="width: 7.2rem; padding: 0.35rem 0.45rem; border: 1px solid var(--line); border-radius: 6px;" />
+                            </td>
+                            <td>
+                                <input type="number" class="comp-input" data-field="bonus" value="0" min="0" max="100" step="1" aria-label="Bonus percent for @app.Company" style="width: 4.5rem; padding: 0.35rem 0.45rem; border: 1px solid var(--line); border-radius: 6px;" />
+                            </td>
+                            <td>
+                                <input type="number" class="comp-input" data-field="equity" value="0" min="0" step="1000" aria-label="Annual equity for @app.Company" style="width: 6.5rem; padding: 0.35rem 0.45rem; border: 1px solid var(--line); border-radius: 6px;" />
+                            </td>
+                            <td>
+                                <input type="number" class="comp-input" data-field="adj" value="0" step="500" aria-label="Commute or benefit adjustment for @app.Company" style="width: 6.2rem; padding: 0.35rem 0.45rem; border: 1px solid var(--line); border-radius: 6px;" />
+                            </td>
+                            <td><strong class="comp-total" style="font-variant-numeric: tabular-nums;">$0</strong></td>
+                            <td><span class="comp-delta file-meta" style="font-variant-numeric: tabular-nums;">—</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var root = document.getElementById('offer-comparator');
+            if (!root) return;
+            var STORAGE_KEY = 'jobmise:offer-compare:v1';
+            var floorRaw = root.getAttribute('data-pay-floor');
+            var payFloor = floorRaw ? parseInt(floorRaw, 10) : null;
+
+            var saved = {};
+            try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch { saved = {}; }
+
+            function fmtMoney(n) {
+                var sign = n < 0 ? '-' : '';
+                return sign + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+            }
+
+            function recalcRow(row, persist) {
+                var id = row.getAttribute('data-app-id');
+                var base = parseFloat(row.querySelector('[data-field="base"]').value) || 0;
+                var bonusPct = parseFloat(row.querySelector('[data-field="bonus"]').value) || 0;
+                var equity = parseFloat(row.querySelector('[data-field="equity"]').value) || 0;
+                var adj = parseFloat(row.querySelector('[data-field="adj"]').value) || 0;
+
+                var total = base + (base * (bonusPct / 100)) + equity + adj;
+                row.querySelector('.comp-total').textContent = fmtMoney(total);
+
+                var deltaEl = row.querySelector('.comp-delta');
+                if (payFloor && payFloor > 0 && total > 0) {
+                    var diff = total - payFloor;
+                    deltaEl.textContent = (diff >= 0 ? '+' : '') + fmtMoney(diff);
+                    deltaEl.className = 'comp-delta ' + (diff >= 0 ? 'keyword-chip keyword-chip-good' : 'keyword-chip keyword-chip-warn');
+                } else {
+                    deltaEl.textContent = '—';
+                    deltaEl.className = 'comp-delta file-meta';
+                }
+
+                if (persist) {
+                    saved[id] = { base: base, bonus: bonusPct, equity: equity, adj: adj };
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch { }
+                }
+            }
+
+            root.querySelectorAll('.comp-row').forEach(function (row) {
+                var id = row.getAttribute('data-app-id');
+                if (saved[id]) {
+                    row.querySelector('[data-field="base"]').value = saved[id].base;
+                    row.querySelector('[data-field="bonus"]').value = saved[id].bonus;
+                    row.querySelector('[data-field="equity"]').value = saved[id].equity;
+                    row.querySelector('[data-field="adj"]').value = saved[id].adj;
+                }
+                row.querySelectorAll('.comp-input').forEach(function (inp) {
+                    inp.addEventListener('input', function () { recalcRow(row, true); });
+                });
+                recalcRow(row, false);
+            });
+
+            document.getElementById('comp-reset-btn')?.addEventListener('click', function () {
+                try { localStorage.removeItem(STORAGE_KEY); } catch { }
+                window.location.reload();
+            });
+        })();
+    </script>
+}

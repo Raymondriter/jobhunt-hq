@@ -1413,6 +1413,38 @@ public class ApplicationsController : Controller
     }
 
     /// <summary>
+    /// Side-by-side offer &amp; total-compensation comparator for active Interview/Offer
+    /// roles (falling back to top active applications if none are in Interview/Offer yet).
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Compare()
+    {
+        var userId = CurrentUserId;
+        var profile = await _context.SearchProfiles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+
+        var activeApps = await _context.JobApplications
+            .AsNoTracking()
+            .Include(a => a.InterviewRounds)
+            .Include(a => a.ResumeVersion)
+            .Where(a => a.UserId == userId
+                && a.Status != ApplicationStatus.Rejected
+                && a.Status != ApplicationStatus.Ghosted
+                && a.Status != ApplicationStatus.Withdrawn)
+            .OrderByDescending(a => a.Status == ApplicationStatus.Offer)
+            .ThenByDescending(a => a.Status == ApplicationStatus.Interview)
+            .ThenByDescending(a => a.Status == ApplicationStatus.Screening)
+            .ThenByDescending(a => a.UpdatedUtc)
+            .Take(8)
+            .ToListAsync();
+
+        ViewBag.PayFloor = profile?.PayFloor;
+        ViewBag.RemotePreference = profile?.RemotePreference;
+        return View(activeApps);
+    }
+
+    /// <summary>
     /// Deterministic, zero-cost ($0) BYO transcript self-review endpoint (M6 / JOBHUNT-11).
     /// Analyzes pasted transcript text in memory and returns talk ratio, WPM, filler density,
     /// quantified proof points, and STAR signal coverage — nothing is persisted server-side.
