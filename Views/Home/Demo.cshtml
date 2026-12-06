@@ -1,0 +1,364 @@
+@model JobHuntHQ.Models.DemoSandboxViewModel
+@using JobHuntHQ.Models
+
+@{
+    ViewData["Title"] = "Interactive Demo Sandbox";
+    ViewData["WideContainer"] = true;
+}
+
+<div class="flash-banner flash-success" role="region" aria-label="Interactive demo notice" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+    <div>
+        <strong>Interactive Guest Demo (fictional data · nothing saved)</strong> — Click around the pipeline, Study Studio flashcards &amp; quiz, Offer Comparator, and BYO-AI packet without creating an account.
+    </div>
+    <a class="button button-small" asp-area="Identity" asp-page="/Account/Register">Create free account &rarr;</a>
+</div>
+
+<div class="page-heading" style="margin-top: 1rem;">
+    <div>
+        <h1>JobMise Interactive Sandbox</h1>
+        <p class="page-note" style="margin: 0.25rem 0 0;">
+            Zero-LLM deterministic prep + Bring-Your-Own-AI (<code>/mcp</code> &amp; <code>/llms.txt</code>). <strong>Never auto-submits.</strong>
+        </p>
+    </div>
+    <div class="study-mode-tabs" role="tablist" aria-label="Demo workspace tabs">
+        <button type="button" class="button button-small demo-tab" data-demo-tab="pipeline" role="tab" aria-selected="true">1. Pipeline &amp; Actions</button>
+        <button type="button" class="button button-secondary button-small demo-tab" data-demo-tab="studio" role="tab" aria-selected="false">2. Study Studio</button>
+        <button type="button" class="button button-secondary button-small demo-tab" data-demo-tab="compare" role="tab" aria-selected="false">3. Offer Comparator</button>
+        <button type="button" class="button button-secondary button-small demo-tab" data-demo-tab="ai" role="tab" aria-selected="false">4. BYO-AI &amp; Drafts</button>
+    </div>
+</div>
+
+<!-- TAB 1: PIPELINE & TOP 3 ACTIONS -->
+<div id="demo-panel-pipeline" class="demo-panel">
+    <section class="prepare-card" style="margin-bottom: 1.15rem;">
+        <div class="section-heading">
+            <h2 style="margin: 0;">Today's top @Model.TopActions.Count actions</h2>
+            <span class="file-meta">Ranked locally from pipeline state</span>
+        </div>
+        <ol class="onboarding-steps" style="margin-top: 0.65rem;">
+            @foreach (var item in Model.TopActions)
+            {
+                <li class="step-pending">
+                    <span class="status-pill @item.BadgeClass" style="flex-shrink: 0;">@item.PriorityTag</span>
+                    <div class="step-body">
+                        <strong>@item.Title</strong>
+                        <p>@item.Reason</p>
+                    </div>
+                    <button type="button" class="button button-small demo-jump-btn" data-jump="@(item.Action == "Interview" ? "studio" : item.PriorityTag == "Due soon" ? "compare" : "ai")">@item.ActionLabel</button>
+                </li>
+            }
+        </ol>
+    </section>
+
+    <section class="prepare-card">
+        <div class="section-heading" style="margin-bottom: 0.65rem;">
+            <h2 style="margin: 0;">Interactive Pipeline (@Model.Applications.Count sample roles)</h2>
+            <span class="file-meta">Click any stage dropdown to test moving a role in-browser</span>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Company &amp; Role</th>
+                        <th>Fit Check</th>
+                        <th>Pay Band</th>
+                        <th>Stage (Interactive)</th>
+                        <th>Next Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var app in Model.Applications)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@app.Company</strong>
+                                <div class="file-meta">@app.RoleTitle &middot; @app.Location</div>
+                            </td>
+                            <td>
+                                <span class="status-pill fit-pill @(app.FitVerdict == "Strong fit" ? "fit-strong-fit" : "fit-possible")">@app.FitVerdict</span>
+                            </td>
+                            <td>$@(app.PayMin?.ToString("N0")) – $@(app.PayMax?.ToString("N0"))</td>
+                            <td>
+                                <select class="demo-stage-select" aria-label="Stage for @app.Company" style="padding: 0.35rem 0.55rem; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);">
+                                    @foreach (var st in new[] { ApplicationStatus.Saved, ApplicationStatus.Applied, ApplicationStatus.Screening, ApplicationStatus.Interview, ApplicationStatus.Offer })
+                                    {
+                                        <option value="@st" selected="@(app.Status == st)">@st</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(app.NextAction) ? "Follow up in 5 days" : app.NextAction)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- TAB 2: INTERACTIVE STUDY STUDIO -->
+<div id="demo-panel-studio" class="demo-panel" hidden>
+    <section class="prepare-card study-studio">
+        <div class="section-heading">
+            <div>
+                <h2 style="margin: 0;">Study Studio — @Model.FocusApplication.Company (@Model.FocusApplication.RoleTitle)</h2>
+                <span class="file-meta">75% resume overlap · Generated locally at \$0 LLM cost</span>
+            </div>
+            <div class="study-mode-tabs">
+                <button type="button" class="button button-small" id="demo-studio-cards-btn">Flashcards (@Model.PrepGuide.Flashcards.Count)</button>
+                <button type="button" class="button button-secondary button-small" id="demo-studio-quiz-btn">Rapid-Fire Quiz (@Model.PrepGuide.QuizItems.Count)</button>
+            </div>
+        </div>
+
+        <div class="keyword-chips" style="margin: 0.7rem 0;">
+            @foreach (var sk in Model.FocusMatch.MatchedSkills)
+            {
+                <span class="keyword-chip keyword-chip-good">✓ @sk</span>
+            }
+            @foreach (var sk in Model.FocusMatch.MissingSkills)
+            {
+                <span class="keyword-chip keyword-chip-warn">Bridge: @sk</span>
+            }
+        </div>
+
+        <div id="demo-cards-view" class="study-card-box">
+            <div class="section-heading">
+                <span class="keyword-chip keyword-chip-good" id="demo-card-cat">@Model.PrepGuide.Flashcards.First().Category</span>
+                <span class="file-meta" id="demo-card-count">Card 1 of @Model.PrepGuide.Flashcards.Count</span>
+            </div>
+            <p id="demo-card-prompt" style="font-size: 1.08rem; font-weight: 600; margin: 0.75rem 0;">@Model.PrepGuide.Flashcards.First().Prompt</p>
+            <details id="demo-card-details">
+                <summary><strong>Reveal speaking cue / notes</strong></summary>
+                <pre class="code-block notes-block" id="demo-card-cue" style="margin-top: 0.5rem;">@Model.PrepGuide.Flashcards.First().Cue</pre>
+            </details>
+            <div class="button-row" style="margin-top: 0.9rem;">
+                <button type="button" class="button button-secondary button-small" id="demo-card-prev">&larr; Previous</button>
+                <button type="button" class="button button-small" id="demo-card-next">Next card &rarr;</button>
+            </div>
+        </div>
+
+        <div id="demo-quiz-view" class="study-card-box" hidden>
+            <div class="section-heading">
+                <span class="keyword-chip keyword-chip-good" id="demo-quiz-cat"></span>
+                <span class="file-meta" id="demo-quiz-count"></span>
+            </div>
+            <p id="demo-quiz-q" style="font-size: 1.06rem; font-weight: 600; margin: 0.75rem 0;"></p>
+            <div id="demo-quiz-opts" class="study-quiz-options"></div>
+            <div id="demo-quiz-fb" class="study-quiz-feedback" hidden></div>
+            <div class="button-row" style="margin-top: 0.9rem;">
+                <button type="button" class="button button-secondary button-small" id="demo-quiz-prev">&larr; Prev</button>
+                <button type="button" class="button button-small" id="demo-quiz-next">Next question &rarr;</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- TAB 3: OFFER & TOTAL-COMP COMPARATOR -->
+<div id="demo-panel-compare" class="demo-panel" hidden>
+    <section class="prepare-card" id="demo-comparator" data-pay-floor="@Model.Profile.PayFloor">
+        <div class="section-heading" style="margin-bottom: 0.7rem;">
+            <h2 style="margin: 0;">Side-by-Side Offer &amp; Total-Comp Calculator</h2>
+            <span class="file-meta">Search Profile pay floor: <strong>$@Model.Profile.PayFloor!.Value.ToString("N0")/yr</strong></span>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Role &amp; Company</th>
+                        <th>Base ($)</th>
+                        <th>Bonus (%)</th>
+                        <th>Annual Equity ($)</th>
+                        <th>Commute / Adj ($)</th>
+                        <th>Est. Total Comp</th>
+                        <th>vs. Floor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var app in Model.Applications.Take(3))
+                    {
+                        var mid = ((app.PayMin ?? 180000) + (app.PayMax ?? 200000)) / 2;
+                        <tr class="demo-comp-row">
+                            <td>
+                                <strong>@app.Company</strong>
+                                <div class="file-meta">@app.RoleTitle &middot; @app.Location</div>
+                            </td>
+                            <td><input type="number" class="demo-comp-inp" data-f="base" value="@mid" step="1000" style="width: 7rem; padding: 0.35rem; border: 1px solid var(--line); border-radius: 6px;" /></td>
+                            <td><input type="number" class="demo-comp-inp" data-f="bonus" value="@(app.Company == "Meridian Robotics" ? 15 : 10)" step="1" style="width: 4.5rem; padding: 0.35rem; border: 1px solid var(--line); border-radius: 6px;" /></td>
+                            <td><input type="number" class="demo-comp-inp" data-f="equity" value="@(app.Company == "Meridian Robotics" ? 30000 : 15000)" step="1000" style="width: 6.5rem; padding: 0.35rem; border: 1px solid var(--line); border-radius: 6px;" /></td>
+                            <td><input type="number" class="demo-comp-inp" data-f="adj" value="@(app.Location!.Contains("Hybrid") ? -4500 : 0)" step="500" style="width: 6rem; padding: 0.35rem; border: 1px solid var(--line); border-radius: 6px;" /></td>
+                            <td><strong class="demo-comp-total">$0</strong></td>
+                            <td><span class="demo-comp-delta keyword-chip keyword-chip-good">+$0</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- TAB 4: BYO-AI (/mcp & /llms.txt) + EMAIL DRAFTS -->
+<div id="demo-panel-ai" class="demo-panel" hidden>
+    <section class="prepare-card" style="margin-bottom: 1.15rem;">
+        <div class="section-heading">
+            <h2 style="margin: 0;">Bring-Your-Own-AI: Native MCP &amp; <code>/llms.txt</code></h2>
+            <span class="file-meta">Works with Claude, Cursor, ChatGPT, Codex &amp; Antigravity</span>
+        </div>
+        <p class="page-note">
+            Already pay for Claude or ChatGPT? Connect your own AI to JobMise's read-only <strong>Model Context Protocol (MCP)</strong> server (published on the Official MCP Registry as <code>com.jobmise/jobmise-mcp</code>) or hand it <a href="/llms.txt" target="_blank" rel="noopener noreferrer"><code>https://jobmise.com/llms.txt</code></a>.
+        </p>
+        <pre class="code-block notes-block" style="margin: 0.5rem 0 0; font-size: 0.85rem;">{
+  "mcpServers": {
+    "jobmise": {
+      "type": "http",
+      "url": "https://jobmise.com/mcp",
+      "headers": {
+        "Authorization": "Bearer &lt;YOUR_JHQ_TOKEN&gt;"
+      }
+    }
+  }
+}</pre>
+    </section>
+
+    <section class="prepare-card">
+        <div class="section-heading">
+            <h2 style="margin: 0;">1-Click Pre-Filled Email Drafts (@Model.FocusApplication.Company)</h2>
+            <span class="file-meta">No AI needed · Copy or launch in your email client</span>
+        </div>
+        <div class="ready-prompts-grid" style="margin-top: 0.75rem;">
+            @foreach (var d in Model.EmailDrafts.Take(2))
+            {
+                <div class="ready-prompt-card">
+                    <div class="ready-prompt-header">
+                        <strong>@d.Title</strong>
+                        <a class="button button-secondary button-small" href="@d.MailtoUrl">Open email &nearr;</a>
+                    </div>
+                    <p class="file-meta" style="margin: 0.25rem 0 0.35rem;"><strong>Subject:</strong> @d.Subject</p>
+                    <pre class="code-block notes-block" style="margin: 0; font-size: 0.84rem; white-space: pre-wrap;">@d.Body</pre>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+<script id="demo-cards-json" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PrepGuide.Flashcards))</script>
+<script id="demo-quiz-json" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PrepGuide.QuizItems))</script>
+
+@section Scripts {
+    <script>
+        (function () {
+            var tabs = document.querySelectorAll('.demo-tab');
+            var panels = {
+                pipeline: document.getElementById('demo-panel-pipeline'),
+                studio: document.getElementById('demo-panel-studio'),
+                compare: document.getElementById('demo-panel-compare'),
+                ai: document.getElementById('demo-panel-ai')
+            };
+
+            function activateTab(name) {
+                tabs.forEach(function (t) {
+                    var on = t.getAttribute('data-demo-tab') === name;
+                    t.setAttribute('aria-selected', on ? 'true' : 'false');
+                    t.classList.toggle('button-secondary', !on);
+                });
+                Object.keys(panels).forEach(function (k) {
+                    if (panels[k]) panels[k].hidden = k !== name;
+                });
+            }
+
+            tabs.forEach(function (t) {
+                t.addEventListener('click', function () { activateTab(t.getAttribute('data-demo-tab')); });
+            });
+            document.querySelectorAll('.demo-jump-btn').forEach(function (b) {
+                b.addEventListener('click', function () { activateTab(b.getAttribute('data-jump') || 'studio'); });
+            });
+
+            // Study Studio flashcards + quiz
+            var cards = JSON.parse(document.getElementById('demo-cards-json')?.textContent || '[]');
+            var quiz = JSON.parse(document.getElementById('demo-quiz-json')?.textContent || '[]');
+            var cIdx = 0, qIdx = 0, qAns = {};
+
+            function renderCard() {
+                if (!cards.length) return;
+                var c = cards[cIdx];
+                document.getElementById('demo-card-cat').textContent = c.Category;
+                document.getElementById('demo-card-count').textContent = 'Card ' + (cIdx + 1) + ' of ' + cards.length;
+                document.getElementById('demo-card-prompt').textContent = c.Prompt;
+                document.getElementById('demo-card-cue').textContent = c.Cue;
+                document.getElementById('demo-card-details').open = false;
+            }
+            document.getElementById('demo-card-prev')?.addEventListener('click', function () { cIdx = (cIdx - 1 + cards.length) % cards.length; renderCard(); });
+            document.getElementById('demo-card-next')?.addEventListener('click', function () { cIdx = (cIdx + 1) % cards.length; renderCard(); });
+
+            function renderQuiz() {
+                if (!quiz.length) return;
+                var q = quiz[qIdx];
+                document.getElementById('demo-quiz-cat').textContent = q.Category;
+                document.getElementById('demo-quiz-count').textContent = 'Question ' + (qIdx + 1) + ' of ' + quiz.length;
+                document.getElementById('demo-quiz-q').textContent = q.Question;
+                var opts = document.getElementById('demo-quiz-opts');
+                var fb = document.getElementById('demo-quiz-fb');
+                opts.innerHTML = '';
+                var chosen = qAns[qIdx];
+                (q.Options || []).forEach(function (txt, i) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'study-quiz-option';
+                    btn.textContent = txt;
+                    if (chosen !== undefined) {
+                        btn.disabled = true;
+                        if (i === q.CorrectIndex) btn.classList.add('study-quiz-correct');
+                        else if (i === chosen) btn.classList.add('study-quiz-wrong');
+                    }
+                    btn.addEventListener('click', function () { qAns[qIdx] = i; renderQuiz(); });
+                    opts.appendChild(btn);
+                });
+                if (chosen !== undefined) {
+                    var ok = chosen === q.CorrectIndex;
+                    fb.hidden = false;
+                    fb.className = 'study-quiz-feedback ' + (ok ? 'study-quiz-feedback-ok' : 'study-quiz-feedback-warn');
+                    fb.innerHTML = '<strong>' + (ok ? 'Correct ✓ ' : 'Review tip: ') + '</strong>' + (q.Explanation || '');
+                } else {
+                    fb.hidden = true;
+                }
+            }
+            document.getElementById('demo-quiz-prev')?.addEventListener('click', function () { qIdx = (qIdx - 1 + quiz.length) % quiz.length; renderQuiz(); });
+            document.getElementById('demo-quiz-next')?.addEventListener('click', function () { qIdx = (qIdx + 1) % quiz.length; renderQuiz(); });
+
+            var btnCards = document.getElementById('demo-studio-cards-btn');
+            var btnQuiz = document.getElementById('demo-studio-quiz-btn');
+            btnCards?.addEventListener('click', function () {
+                document.getElementById('demo-cards-view').hidden = false;
+                document.getElementById('demo-quiz-view').hidden = true;
+                btnCards.classList.remove('button-secondary');
+                btnQuiz.classList.add('button-secondary');
+            });
+            btnQuiz?.addEventListener('click', function () {
+                document.getElementById('demo-cards-view').hidden = true;
+                document.getElementById('demo-quiz-view').hidden = false;
+                btnQuiz.classList.remove('button-secondary');
+                btnCards.classList.add('button-secondary');
+                renderQuiz();
+            });
+
+            // Offer comparator
+            var compRoot = document.getElementById('demo-comparator');
+            var floor = parseInt(compRoot?.getAttribute('data-pay-floor') || '165000', 10);
+            function fmt(n) { return (n < 0 ? '-' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US'); }
+            function recalc(row) {
+                var base = parseFloat(row.querySelector('[data-f="base"]').value) || 0;
+                var bonus = parseFloat(row.querySelector('[data-f="bonus"]').value) || 0;
+                var eq = parseFloat(row.querySelector('[data-f="equity"]').value) || 0;
+                var adj = parseFloat(row.querySelector('[data-f="adj"]').value) || 0;
+                var total = base + base * (bonus / 100) + eq + adj;
+                row.querySelector('.demo-comp-total').textContent = fmt(total);
+                var diff = total - floor;
+                var dEl = row.querySelector('.demo-comp-delta');
+                dEl.textContent = (diff >= 0 ? '+' : '') + fmt(diff);
+                dEl.className = 'demo-comp-delta keyword-chip ' + (diff >= 0 ? 'keyword-chip-good' : 'keyword-chip-warn');
+            }
+            document.querySelectorAll('.demo-comp-row').forEach(function (r) {
+                r.querySelectorAll('.demo-comp-inp').forEach(function (inp) { inp.addEventListener('input', function () { recalc(r); }); });
+                recalc(r);
+            });
+        })();
+    </script>
+}
