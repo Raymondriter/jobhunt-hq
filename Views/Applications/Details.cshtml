@@ -206,4 +206,50 @@
     <pre class="code-block notes-block posting-text">@Model.PostingText</pre>
 }
 
+@{
+    var latestRound = Model.InterviewRounds.OrderByDescending(r => r.RoundNumber).FirstOrDefault();
+    var emailDrafts = JobHuntHQ.Services.EmailDraftService.BuildDrafts(Model, latestRound);
+}
+<section class="dashboard-section prepare-card" id="email-drafts">
+    <div class="section-heading">
+        <h2 style="margin: 0;">1-click email drafts (no AI needed)</h2>
+        <span class="file-meta">Pre-filled for @Model.Company · Copy or open in your email app</span>
+    </div>
+    <div class="ready-prompts-grid" style="margin-top: 0.75rem;">
+        @foreach (var draft in emailDrafts)
+        {
+            <div class="ready-prompt-card">
+                <div class="ready-prompt-header">
+                    <strong>@draft.Title</strong>
+                    <span class="button-row" style="gap: 0.35rem;">
+                        <button type="button" class="button button-secondary button-small" data-copy-draft="@($"{draft.Subject}\n\n{draft.Body}")">Copy</button>
+                        <a class="button button-small" href="@draft.MailtoUrl">Open email &nearr;</a>
+                    </span>
+                </div>
+                <p class="file-meta" style="margin: 0.25rem 0 0.35rem;"><strong>Subject:</strong> @draft.Subject</p>
+                <pre class="code-block notes-block" style="margin: 0; font-size: 0.84rem; white-space: pre-wrap;">@draft.Body</pre>
+            </div>
+        }
+    </div>
+</section>
+
 <p><a asp-action="Index">&larr; Back to applications</a></p>
+
+@section Scripts {
+    <script>
+        (function () {
+            document.querySelectorAll('[data-copy-draft]').forEach(function (btn) {
+                var orig = btn.textContent;
+                btn.addEventListener('click', async function () {
+                    try {
+                        await navigator.clipboard.writeText(btn.getAttribute('data-copy-draft') || '');
+                        btn.textContent = 'Copied ✓';
+                    } catch {
+                        btn.textContent = 'Copy failed';
+                    }
+                    setTimeout(function () { btn.textContent = orig; }, 1800);
+                });
+            });
+        })();
+    </script>
+}

@@ -53,4 +53,7 @@ public class DashboardViewModel
 
     /// <summary>Deterministic conversion funnel, 6-week velocity, and factual insights.</summary>
     public Services.PipelineAnalyticsSnapshot Analytics { get; set; } = new();
+
+    /// <summary>Top 3 highest-leverage deterministic next actions for today.</summary>
+    public IReadOnlyList<Services.DailyActionItem> TopActions { get; set; } = Array.Empty<Services.DailyActionItem>();
 }

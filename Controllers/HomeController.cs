@@ -119,13 +119,17 @@ public class HomeController : Controller
             .Select(a => new JobApplication
             {
                 Id = a.Id,
+                Company = a.Company,
+                RoleTitle = a.RoleTitle,
                 Status = a.Status,
                 DateSaved = a.DateSaved,
                 DateApplied = a.DateApplied,
-                FitVerdict = a.FitVerdict
+                FitVerdict = a.FitVerdict,
+                UpdatedUtc = a.UpdatedUtc
             })
             .ToListAsync();
         var analytics = PipelineAnalyticsService.Compute(allForAnalytics, today);
+        var topActions = ActionPlanService.BuildTopActions(allForAnalytics, digestInterviews, dueSoon, quietApps, today);
 
         var model = new DashboardViewModel
         {
@@ -146,7 +150,8 @@ public class HomeController : Controller
             RecentlyUpdated = recent,
             QuietApplications = quietApps,
             QuietApplicationsTotalCount = quietTotal,
-            Analytics = analytics
+            Analytics = analytics,
+            TopActions = topActions
         };
         return View("Dashboard", model);
     }
