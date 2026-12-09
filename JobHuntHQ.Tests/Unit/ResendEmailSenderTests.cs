@@ -13,16 +13,21 @@ public class ResendEmailSenderTests
     {
         public HttpRequestMessage? LastRequest { get; private set; }
         public string? LastBody { get; private set; }
+        public int CallCount { get; private set; }
+        public HttpStatusCode ResponseStatus { get; set; } = HttpStatusCode.OK;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            CallCount++;
             LastRequest = request;
             LastBody = request.Content is not null
                 ? await request.Content.ReadAsStringAsync(cancellationToken)
                 : null;
-            return new HttpResponseMessage(HttpStatusCode.OK)
+            return new HttpResponseMessage(ResponseStatus)
             {
-                Content = new StringContent("{\"id\":\"re_test_123\"}")
+                Content = new StringContent(ResponseStatus == HttpStatusCode.OK
+                    ? "{\"id\":\"re_test_123\"}"
+                    : "{\"message\":\"rejected\"}")
             };
         }
     }
@@ -64,5 +69,59 @@ public class ResendEmailSenderTests
         Assert.Equal("alex@example.com", body.GetProperty("to")[0].GetString());
         Assert.Equal("Reset your JobMise password", body.GetProperty("subject").GetString());
         Assert.Equal("<p>Link</p>", body.GetProperty("html").GetString());
+    }
+
+    [Fact]
+    public async Task SendEmailAsync_WhenApiKeyIsWhitespace_StaysUnconfiguredAndSkipsNetwork()
+    {
+        var handler = new CapturingHandler();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Resend:ApiKey"] = "   "
+            })
+            .Build();
+        var sender = new ResendEmailSender(new HttpClient(handler), config, NullLogger<ResendEmailSender>.Instance);
+
+        Assert.False(sender.IsConfigured);
+        await sender.SendEmailAsync("user@example.com", "Reset password", "<p>Hi</p>");
+        Assert.Equal(0, handler.CallCount);
+    }
+
+    [Fact]
+    public async Task SendEmailAsync_TrimsApiKey_AndUsesConfiguredFromAddress()
+    {
+        var handler = new CapturingHandler();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Resend:ApiKey"] = "  re_test_secret_key_123  ",
+                ["Resend:FromAddress"] = "JobMise <reset@jobmise.com>"
+            })
+            .Build();
+        var sender = new ResendEmailSender(new HttpClient(handler), config, NullLogger<ResendEmailSender>.Instance);
+
+        await sender.SendEmailAsync("alex@example.com", "Reset your JobMise password", "<p>Link</p>");
+
+        Assert.Equal("re_test_secret_key_123", handler.LastRequest!.Headers.Authorization?.Parameter);
+        var body = JsonSerializer.Deserialize<JsonElement>(handler.LastBody!);
+        Assert.Equal("JobMise <reset@jobmise.com>", body.GetProperty("from").GetString());
+    }
+
+    [Fact]
+    public async Task SendEmailAsync_WhenResendRejects_DoesNotThrowOrRetry()
+    {
+        var handler = new CapturingHandler { ResponseStatus = HttpStatusCode.UnprocessableEntity };
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Resend:ApiKey"] = "re_test_secret_key_123"
+            })
+            .Build();
+        var sender = new ResendEmailSender(new HttpClient(handler), config, NullLogger<ResendEmailSender>.Instance);
+
+        await sender.SendEmailAsync("alex@example.com", "Reset your JobMise password", "<p>Link</p>");
+
+        Assert.Equal(1, handler.CallCount);
     }
 }
